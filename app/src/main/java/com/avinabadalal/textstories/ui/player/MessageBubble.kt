@@ -4,6 +4,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
@@ -31,6 +33,9 @@ import com.avinabadalal.textstories.domain.player.MessageEffect
 private val BubbleShape = RoundedCornerShape(18.dp)
 /** A bubble is at most this fraction of the chat width wide. */
 private const val BUBBLE_MAX_WIDTH_FRACTION = 0.8f
+
+/** Room reserved below a bubble for the lower half of its reactions. */
+private val REACTION_OVERHANG = 12.dp
 private const val ZOOM_SCALE = 1.25f
 private const val SHAKE_OFFSET_PX = 14f
 private const val SHAKE_CYCLES = 6
@@ -81,7 +86,9 @@ fun MessageBubble(
             }
             val foreground = if (message.isMine) colors.ourBubbleForeground else colors.theirBubbleForeground
             val background = if (message.isMine) colors.ourBubbleBackground else colors.theirBubbleBackground
-            Column(
+            val hasReactions = message.reactions.isNotEmpty()
+            // The bubble and its reactions animate together; the reactions hang half their height below the bubble.
+            Box(
                 modifier = Modifier
                     .graphicsLayer {
                         scaleX = scale.value
@@ -89,30 +96,48 @@ fun MessageBubble(
                         translationX = shakeX.value
                     }
                     .widthIn(max = maxBubbleWidth)
-                    .clip(BubbleShape)
-                    .background(background)
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                    .padding(bottom = if (hasReactions) REACTION_OVERHANG else 0.dp),
             ) {
-                if (message.isDeleted) {
+                Column(
+                    modifier = Modifier
+                        .clip(BubbleShape)
+                        .background(background)
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                ) {
+                    if (message.isDeleted) {
+                        Text(
+                            stringResource(R.string.message_deleted),
+                            color = foreground.copy(alpha = 0.7f),
+                            fontStyle = FontStyle.Italic,
+                            fontSize = fontSizeSp.sp,
+                        )
+                    } else {
+                        Text(message.text, color = foreground, fontSize = fontSizeSp.sp)
+                    }
                     Text(
-                        stringResource(R.string.message_deleted),
+                        message.timeSent,
                         color = foreground.copy(alpha = 0.7f),
-                        fontStyle = FontStyle.Italic,
-                        fontSize = fontSizeSp.sp,
+                        fontSize = 10.sp,
+                        modifier = Modifier.align(Alignment.End),
                     )
-                } else {
-                    Text(message.text, color = foreground, fontSize = fontSizeSp.sp)
                 }
-                Text(
-                    message.timeSent,
-                    color = foreground.copy(alpha = 0.7f),
-                    fontSize = 10.sp,
-                    modifier = Modifier.align(Alignment.End),
-                )
-            }
-            if (message.reactions.isNotEmpty()) {
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 2.dp)) {
-                    message.reactions.forEach { Text(it.emoji, fontSize = 16.sp) }
+                if (hasReactions) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        modifier = Modifier
+                            .align(if (message.isMine) Alignment.BottomEnd else Alignment.BottomStart)
+                            .padding(horizontal = 8.dp)
+                            // Move the emoji down so that its center sits on the bottom edge of the bubble.
+                            .layout { measurable, constraints ->
+                                val placeable = measurable.measure(constraints)
+                                layout(placeable.width, placeable.height) { placeable.place(0, placeable.height / 2) }
+                            }
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(colors.background)
+                            .padding(horizontal = 4.dp, vertical = 2.dp),
+                    ) {
+                        message.reactions.forEach { Text(it.emoji, fontSize = 14.sp) }
+                    }
                 }
             }
             if (message.isMine && message.isRead && !message.isDeleted) {
