@@ -4,11 +4,17 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -65,11 +71,21 @@ fun ScriptPlayer(
                     progress = { if (state.total == 0) 0f else state.position / state.total.toFloat() },
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { if (isPlaying) session.pause() else session.play() }) {
-                        Text(stringResource(if (isPlaying) R.string.player_pause else R.string.player_play))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    IconButton(onClick = session::restart) {
+                        Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.player_restart))
                     }
-                    OutlinedButton(onClick = session::restart) { Text(stringResource(R.string.player_restart)) }
+                    FilledIconButton(onClick = { if (isPlaying) session.pause() else session.play() }, modifier = Modifier.size(56.dp)) {
+                        Icon(
+                            if (isPlaying) Icons.Filled.PauseBars else Icons.Filled.PlayArrow,
+                            contentDescription = stringResource(if (isPlaying) R.string.player_pause else R.string.player_play),
+                            modifier = Modifier.size(32.dp),
+                        )
+                    }
                 }
             }
         }
