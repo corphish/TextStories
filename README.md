@@ -6,6 +6,7 @@ Built for the **#BuildHybridAI 2026** hackathon: *build a generative AI app with
 
 ## Features
 
+- **Generate with AI.** Create a whole new script from one prompt on the script list screen.
 - **Prompt-driven editing.** Describe a story or a change ("make the reply funnier", "add a group chat with three friends") and the changes are applied straight away. Every AI change is one undo step.
 - **Hybrid AI.** Short edits to an existing script and all content moderation run on the on-device Gemini Nano model when the device supports it; new stories are written by a cloud Gemini model with function calling. Each side is the fallback of the other.
 - **Safe content only.** Prompts and generated text are both moderated. Unsafe requests are rejected outright, and moderation fails closed.
