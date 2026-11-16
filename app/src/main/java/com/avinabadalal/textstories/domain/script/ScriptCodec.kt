@@ -20,6 +20,21 @@ object ScriptCodec {
         prettyPrint = true
     }
 
+    private val compactJson = Json(from = json) { prettyPrint = false }
+
+    /** Encodes [script] as compact JSON text without indentation, e.g. to put it into a model prompt. */
+    fun encodeCompact(script: Script): String = compactJson.encodeToString(Script.serializer(), script)
+
+    /** Encodes a single [scene] as a JSON object whose `type` field names the scene type. */
+    fun sceneToJson(scene: Scene): JsonObject = json.encodeToJsonElement(Scene.serializer(), scene).jsonObject
+
+    /**
+     * Decodes a scene from a JSON object with a `type` field.
+     *
+     * @throws kotlinx.serialization.SerializationException if the type is unknown or a required field is missing.
+     */
+    fun sceneFromJson(scene: JsonObject): Scene = json.decodeFromJsonElement(Scene.serializer(), scene)
+
     /** Encodes [script] as JSON text. */
     fun encode(script: Script): String = json.encodeToString(Script.serializer(), script)
 
