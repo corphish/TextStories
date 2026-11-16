@@ -2,6 +2,8 @@ package com.avinabadalal.textstories.ui.editor
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.avinabadalal.textstories.domain.ai.AiOutcome
+import com.avinabadalal.textstories.domain.ai.AiScriptAssistant
 import com.avinabadalal.textstories.domain.script.Scene
 import com.avinabadalal.textstories.domain.script.Script
 import com.avinabadalal.textstories.domain.script.ScriptEditor
@@ -22,16 +24,21 @@ import kotlinx.coroutines.launch
  *
  * @property history the script with its undo/redo history; null until the script is loaded.
  * @property notFound true if the script does not exist.
+ * @property isAiWorking true while an AI request runs.
+ * @property aiMessage the outcome of the last AI request to show once, or null.
  */
 data class EditorUiState(
     val history: ScriptHistory? = null,
     val notFound: Boolean = false,
+    val isAiWorking: Boolean = false,
+    val aiMessage: String? = null,
 )
 
 /** Edits one script. Every change is saved immediately and recorded for undo/redo. */
 @HiltViewModel
 class EditorViewModel @Inject constructor(
     private val scriptRepository: ScriptRepository,
+    private val aiScriptAssistant: AiScriptAssistant,
 ) : ViewModel() {
 
     private val mutableState = MutableStateFlow(EditorUiState())
@@ -74,6 +81,39 @@ class EditorViewModel @Inject constructor(
         val edited = result.getOrElse { return it.message ?: it.toString() }
         commit(history.push(edited))
         return null
+    }
+
+    /**
+     * Asks the AI to change the script according to [prompt]. A successful change is applied immediately as one
+     * undoable step and [onEdited] is called; rejections and failures are reported through [EditorUiState.aiMessage].
+     */
+    fun sendPrompt(prompt: String, onEdited: () -> Unit) {
+        val history = mutableState.value.history ?: return
+        if (mutableState.value.isAiWorking) return
+        mutableState.update { it.copy(isAiWorking = true, aiMessage = null) }
+        viewModelScope.launch {
+            val message = when (val outcome = aiScriptAssistant.applyPrompt(prompt, history.present)) {
+                is AiOutcome.Edited -> {
+                    // The user may have edited while the AI worked; the AI result then replaces those edits only
+                    // if the script did not change meanwhile.
+                    if (mutableState.value.history?.present != history.present) {
+                        "The script changed while the AI was working, so its result was dropped."
+                    } else {
+                        edit { Result.success(outcome.script) }
+                        onEdited()
+                        if (outcome.usedOnDevice) "Done on this device" else "Done"
+                    }
+                }
+                is AiOutcome.Rejected -> "Not allowed: ${outcome.reason}"
+                is AiOutcome.Failed -> outcome.message
+            }
+            mutableState.update { it.copy(isAiWorking = false, aiMessage = message) }
+        }
+    }
+
+    /** Marks the current [EditorUiState.aiMessage] as shown. */
+    fun aiMessageShown() {
+        mutableState.update { it.copy(aiMessage = null) }
     }
 
     /** Steps back to the previous version of the script. */

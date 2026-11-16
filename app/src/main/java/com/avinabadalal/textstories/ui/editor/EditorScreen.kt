@@ -3,6 +3,8 @@ package com.avinabadalal.textstories.ui.editor
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -52,6 +54,12 @@ fun EditorScreen(
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var showShareDialog by rememberSaveable { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
+    LaunchedEffect(state.aiMessage) {
+        state.aiMessage?.let {
+            snackbarHostState.showSnackbar(it)
+            viewModel.aiMessageShown()
+        }
+    }
     val scope = rememberCoroutineScope()
 
     /** Runs an edit and shows its error, if any, in a snackbar. */
@@ -83,6 +91,15 @@ fun EditorScreen(
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
+        bottomBar = {
+            if (history != null) {
+                AiPromptBar(
+                    isWorking = state.isAiWorking,
+                    onSend = viewModel::sendPrompt,
+                    modifier = Modifier.navigationBarsPadding().imePadding(),
+                )
+            }
+        },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             when {
