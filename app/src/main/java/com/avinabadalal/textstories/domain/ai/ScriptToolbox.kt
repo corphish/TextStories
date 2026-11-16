@@ -67,6 +67,7 @@ class ScriptToolbox(initial: Script) {
             ToolNames.MOVE_SCENE -> ScriptEditor.moveScene(script, call.args.sceneId(), call.args.string("afterSceneId"))
             else -> error("Unknown tool '${call.name}'. Available tools: ${ToolNames.all.joinToString()}")
         }.getOrThrow()
+        check(edited != script) { "${call.name} changed nothing; call it with values that differ from the current script" }
         script = edited
         appliedCalls++
         val summary = describeToolCall(call, before, edited)
