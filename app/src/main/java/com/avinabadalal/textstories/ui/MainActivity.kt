@@ -3,8 +3,7 @@ package com.avinabadalal.textstories.ui
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import androidx.activity.enableEdgeToEdge
 import com.avinabadalal.textstories.ui.theme.TextStoriesTheme
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -13,10 +12,9 @@ import dagger.hilt.android.AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         setContent {
-            TextStoriesTheme {
-                Surface { Text("TextStories") }
-            }
+            TextStoriesTheme { AppRoot() }
         }
     }
 }
