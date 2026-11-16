@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -22,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -33,6 +35,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.avinabadalal.textstories.R
 import com.avinabadalal.textstories.ui.player.ScriptPlayer
+import com.avinabadalal.textstories.ui.share.ShareDialog
 import kotlinx.coroutines.launch
 
 /** Editor for the script with [scriptId]: details, scenes and a live preview, with undo and redo. */
@@ -47,6 +50,7 @@ fun EditorScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val history = state.history
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    var showShareDialog by rememberSaveable { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
@@ -66,6 +70,9 @@ fun EditorScreen(
                     }
                 },
                 actions = {
+                    IconButton(onClick = { showShareDialog = true }, enabled = history != null) {
+                        Icon(Icons.Default.Share, contentDescription = stringResource(R.string.share))
+                    }
                     TextButton(onClick = viewModel::undo, enabled = history?.canUndo == true) {
                         Text(stringResource(R.string.undo))
                     }
@@ -111,5 +118,9 @@ fun EditorScreen(
                 }
             }
         }
+    }
+
+    if (showShareDialog && history != null) {
+        ShareDialog(script = history.present, onDismiss = { showShareDialog = false })
     }
 }

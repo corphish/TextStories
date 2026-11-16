@@ -67,4 +67,9 @@
     <string name="emoji">Emoji</string>
     <string name="duration_ms">Duration (ms)</string>
     <string name="save">Save</string>
+    <string name="share">Share</string>
+    <string name="share_title">Share script</string>
+    <string name="share_warning">Anyone you share this script with can see your name and, if included, your email address.</string>
+    <string name="share_include_email">Include my email</string>
+    <string name="share_file">Share file</string>
 </resources>
