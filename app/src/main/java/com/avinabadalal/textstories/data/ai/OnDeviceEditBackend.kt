@@ -23,9 +23,9 @@ import kotlinx.serialization.json.JsonElement
  * JSON that lists the tool calls (see [AiPrompts.ON_DEVICE_INSTRUCTION]), which are then run like function calls. It
  * can also ask the user a question with an `ask_user` call.
  *
- * A small model is not fully reliable, so an attempt is limited in time, a bad answer (empty, not JSON, or calls that
- * do not apply) gets one retry with a stricter reminder, and the calls are checked on a scratch copy of the script
- * first so that a failed attempt leaves nothing behind. If that still fails, the attempt fails so that another
+ * A small model is not fully reliable, so an attempt is limited in time, missing closing brackets are repaired, calls
+ * that do not apply are skipped while the working ones are kept, and an answer with nothing usable (empty, not JSON,
+ * no working call) gets one retry with a stricter reminder. If that still fails, the attempt fails so that another
  * backend can redo the request.
  */
 @OptIn(PublicPreviewAPI::class)
@@ -80,12 +80,15 @@ class OnDeviceEditBackend @Inject constructor(
     private fun applyAnswer(answer: String, toolbox: ScriptToolbox, context: AiRequestContext) {
         val calls = ToolSpecs.parseCalls(parseJson(answer))
         val (asks, edits) = calls.partition { it.name == ToolNames.ASK_USER }
-        // Try the edits on a scratch copy first: a failure part-way must not leave half of them applied.
+        // A small model often mixes a correct call with a nonsensical one. Each call is tried on a scratch copy, the
+        // ones that do not apply are skipped, and only the working ones are applied for real.
         val scratch = ScriptToolbox(toolbox.script)
-        edits.forEach { scratch.execute(it).getOrThrow() }
-        edits.forEach { toolbox.execute(it).getOrThrow() }
+        val working = edits.filter { call ->
+            scratch.execute(call).onFailure { Log.w(TAG, "Skipped an unusable call ${call.name}: ${it.message}") }.isSuccess
+        }
+        working.forEach { toolbox.execute(it).getOrThrow() }
         if (context.allowQuestions) asks.firstNotNullOfOrNull { ToolSpecs.parseQuestion(it.args) }?.let(toolbox::recordQuestion)
-        check(edits.isNotEmpty() || toolbox.question != null) { "The on-device model's answer held no usable change" }
+        check(working.isNotEmpty() || toolbox.question != null) { "The on-device model's answer held no usable change" }
     }
 
     /**
@@ -96,11 +99,41 @@ class OnDeviceEditBackend @Inject constructor(
         val start = text.indexOfFirst { it == '{' || it == '[' }
         val end = text.indexOfLast { it == '}' || it == ']' }
         check(start in 0 until end) { "The on-device model did not answer with JSON" }
+        val json = text.substring(start, end + 1)
         return try {
-            lenientJson.parseToJsonElement(text.substring(start, end + 1))
+            lenientJson.parseToJsonElement(json)
         } catch (failure: SerializationException) {
-            throw IllegalStateException("The on-device model's answer was not valid JSON", failure)
+            // Models often forget the last closing bracket or brace; close what is still open and try again.
+            try {
+                lenientJson.parseToJsonElement(closeOpenBrackets(json))
+            } catch (_: SerializationException) {
+                throw IllegalStateException("The on-device model's answer was not valid JSON", failure)
+            }
         }
+    }
+
+    /** Appends the closing brackets and braces (and a closing quote) that [json] still needs. */
+    private fun closeOpenBrackets(json: String): String {
+        val expected = ArrayDeque<Char>()
+        var inString = false
+        var escaped = false
+        for (c in json) {
+            if (inString) {
+                when {
+                    escaped -> escaped = false
+                    c == '\\' -> escaped = true
+                    c == '"' -> inString = false
+                }
+            } else {
+                when (c) {
+                    '"' -> inString = true
+                    '{' -> expected.addLast('}')
+                    '[' -> expected.addLast(']')
+                    '}', ']' -> if (expected.isNotEmpty()) expected.removeLast()
+                }
+            }
+        }
+        return json + (if (inString) "\"" else "") + expected.reversed().joinToString("")
     }
 
     private companion object {
