@@ -63,8 +63,8 @@ class ScriptToolbox(initial: Script) {
             ToolNames.UPDATE_PROPERTIES -> ScriptEditor.updateProperties(script, call.args.toPropertyChanges())
             ToolNames.ADD_SCENE -> ScriptEditor.addScene(script, newScene(call.args), call.args.string("afterSceneId"))
             ToolNames.UPDATE_SCENE -> ScriptEditor.updateScene(script, updatedScene(call.args))
-            ToolNames.REMOVE_SCENE -> ScriptEditor.removeScene(script, call.args.requireString("sceneId"))
-            ToolNames.MOVE_SCENE -> ScriptEditor.moveScene(script, call.args.requireString("sceneId"), call.args.string("afterSceneId"))
+            ToolNames.REMOVE_SCENE -> ScriptEditor.removeScene(script, call.args.sceneId())
+            ToolNames.MOVE_SCENE -> ScriptEditor.moveScene(script, call.args.sceneId(), call.args.string("afterSceneId"))
             else -> error("Unknown tool '${call.name}'. Available tools: ${ToolNames.all.joinToString()}")
         }.getOrThrow()
         script = edited
@@ -85,7 +85,7 @@ class ScriptToolbox(initial: Script) {
     }
 
     private fun updatedScene(args: JsonObject): Scene {
-        val sceneId = args.requireString("sceneId")
+        val sceneId = args.sceneId()
         val existing = script.scenes.firstOrNull { it.id == sceneId } ?: error("No scene with id '$sceneId'")
         val fields = ScriptCodec.sceneToJson(existing).toMutableMap()
         args.sceneFields().forEach { (key, value) -> if (key != "id" && key != "type") fields[key] = value }
@@ -121,6 +121,9 @@ class ScriptToolbox(initial: Script) {
         }
 
     private fun JsonObject.string(key: String): String? = this[key]?.takeIf { it !is JsonNull }?.jsonPrimitive?.contentOrNull
+
+    /** The id of the scene a call acts on. Small models often send it as "id" instead of "sceneId", which is accepted too. */
+    private fun JsonObject.sceneId(): String = string("sceneId") ?: string("id") ?: error("Missing required argument 'sceneId'")
 
     private fun JsonObject.requireString(key: String): String = string(key) ?: error("Missing required argument '$key'")
 
