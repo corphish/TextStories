@@ -128,6 +128,7 @@ fun ScriptListScreen(
                 }
             },
             onDismiss = { showGenerateDialog = false },
+            onClear = viewModel::clearGenerateChat,
         )
     }
     scriptToDelete?.let { id ->

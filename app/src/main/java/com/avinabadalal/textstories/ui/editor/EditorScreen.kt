@@ -149,6 +149,7 @@ fun EditorScreen(
             isWorking = aiChat.isWorking,
             onSend = viewModel::sendPrompt,
             onDismiss = { showAiSheet = false },
+            onClear = viewModel::clearAiChat,
         )
     }
     if (showShareDialog && history != null) {

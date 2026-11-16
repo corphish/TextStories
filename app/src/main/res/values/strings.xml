@@ -126,4 +126,5 @@
     <string name="ai_show_details">Show details</string>
     <string name="ai_hide_details">Hide details</string>
     <string name="ai_generate_empty">Describe the story you want and the AI will write it, for example "a group chat where my friends keep canceling plans". It may ask you a question first.</string>
+    <string name="ai_clear_conversation">Clear conversation</string>
 </resources>

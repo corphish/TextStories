@@ -3,6 +3,7 @@ package com.avinabadalal.textstories.ui.scripts
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.avinabadalal.textstories.domain.ai.AiOutcome
+import com.avinabadalal.textstories.domain.ai.AiConversationRepository
 import com.avinabadalal.textstories.domain.ai.AiScriptAssistant
 import com.avinabadalal.textstories.domain.script.Script
 import com.avinabadalal.textstories.domain.script.ScriptRepository
@@ -20,6 +21,7 @@ import kotlinx.coroutines.launch
 class ScriptListViewModel @Inject constructor(
     private val scriptRepository: ScriptRepository,
     private val aiScriptAssistant: AiScriptAssistant,
+    private val conversations: AiConversationRepository,
 ) : ViewModel() {
 
     /** The user's scripts, most recently modified first. */
@@ -50,6 +52,8 @@ class ScriptListViewModel @Inject constructor(
                     if (outcome is AiOutcome.Edited) {
                         viewModelScope.launch {
                             val stored = scriptRepository.saveScript(outcome.script)
+                            // The conversation that created the script becomes the start of the script's own conversation.
+                            conversations.replace(stored.id, generateChat.state.value.messages)
                             draft = null
                             generateChat.reset()
                             onGenerated(stored.id)
@@ -58,6 +62,12 @@ class ScriptListViewModel @Inject constructor(
                 },
             )
         }
+    }
+
+    /** Throws away the "Generate with AI" conversation and its draft, to start a new story from scratch. */
+    fun clearGenerateChat() {
+        draft = null
+        generateChat.reset()
     }
 
     /** Creates a new script named [name]. */

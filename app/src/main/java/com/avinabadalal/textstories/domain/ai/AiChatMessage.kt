@@ -1,7 +1,5 @@
-package com.avinabadalal.textstories.ui.ai
+package com.avinabadalal.textstories.domain.ai
 
-import com.avinabadalal.textstories.domain.ai.AiRunInfo
-import com.avinabadalal.textstories.domain.ai.ConversationTurn
 
 /** What an assistant message in the AI chat is. */
 enum class AiChatKind {
@@ -19,8 +17,9 @@ enum class AiChatKind {
 }
 
 /**
- * One message of the AI chat shown in the editor's bottom sheet.
+ * One message of a script's conversation with the AI.
  *
+ * @property id position of the message in its conversation; unique and increasing within one script.
  * @property inContext whether the message is replayed to the model as context. Rejected and failed exchanges are
  *   shown to the user but never replayed.
  * @property details plain-words list of the individual changes behind a summary, shown on demand.

@@ -1,5 +1,8 @@
 package com.avinabadalal.textstories.ui.ai
 
+import android.util.Log
+import com.avinabadalal.textstories.domain.ai.AiChatKind
+import com.avinabadalal.textstories.domain.ai.AiChatMessage
 import com.avinabadalal.textstories.domain.ai.AiOutcome
 import com.avinabadalal.textstories.domain.ai.AiRequestContext
 import com.avinabadalal.textstories.domain.ai.AiScriptAssistant
@@ -7,6 +10,7 @@ import com.avinabadalal.textstories.domain.ai.AiStep
 import com.avinabadalal.textstories.domain.ai.summarizeChanges
 import com.avinabadalal.textstories.domain.ai.withStep
 import com.avinabadalal.textstories.domain.script.Script
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -32,13 +36,15 @@ data class AiChatState(
  *
  * The earlier messages that are in context are replayed to the model on every turn together with the current
  * script, so the controller never keeps a live model chat that could go stale. Rejected and failed exchanges are
- * shown to the user but not replayed. The conversation is kept in memory only.
+ * shown to the user but not replayed.
  *
  * @param scope the scope requests run in, usually the owning view model's.
+ * @param saver stores a message once it is shown, so the conversation survives the screen; null to keep it in memory.
  */
 class AiChatController(
     private val assistant: AiScriptAssistant,
     private val scope: CoroutineScope,
+    private val saver: (suspend (AiChatMessage) -> Unit)? = null,
 ) {
     private val mutableState = MutableStateFlow(AiChatState())
     val state: StateFlow<AiChatState> = mutableState.asStateFlow()
@@ -66,6 +72,7 @@ class AiChatController(
         val turns = mutableState.value.messages.filter { it.inContext }.takeLast(MAX_CONTEXT_MESSAGES).map { it.toTurn() }
         mutableState.update { it.copy(isWorking = true, steps = emptyList(), messages = it.messages + userMessage) }
         scope.launch {
+            save(userMessage)
             val outcome = assistant.applyPrompt(request, before, AiRequestContext(turns, allowQuestions = true)) { step ->
                 mutableState.update { it.copy(steps = it.steps.withStep(step)) }
             }
@@ -101,16 +108,39 @@ class AiChatController(
                 val messages = if (reply.inContext) state.messages else state.messages.map { if (it.id == userMessage.id) it.copy(inContext = false) else it }
                 state.copy(isWorking = false, messages = messages + reply)
             }
+            if (!reply.inContext) save(userMessage.copy(inContext = false))
+            save(reply)
             if (!isStale) onOutcome(outcome)
         }
     }
 
-    /** Clears the conversation, for example after a script was generated from it. */
+    /** Shows a conversation that was stored earlier, and continues numbering after it. */
+    fun restore(messages: List<AiChatMessage>) {
+        nextMessageId = (messages.maxOfOrNull { it.id } ?: -1L) + 1
+        mutableState.value = AiChatState(messages = messages)
+    }
+
+    /** Clears the conversation, for example after a script was generated from it. Stored copies are not touched. */
     fun reset() {
+        nextMessageId = 0L
         mutableState.value = AiChatState()
     }
 
+    /** Stores [message]; a storage failure is logged and never interrupts the conversation. */
+    private suspend fun save(message: AiChatMessage) {
+        val save = saver ?: return
+        try {
+            save(message)
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (failure: Exception) {
+            Log.w(TAG, "Could not store an AI chat message", failure)
+        }
+    }
+
     private companion object {
+        const val TAG = "AiChatController"
+
         /** Most earlier chat messages replayed to the model, so the prompt stays small. */
         const val MAX_CONTEXT_MESSAGES = 12
     }

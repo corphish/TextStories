@@ -4,6 +4,7 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.avinabadalal.textstories.domain.ai.AiScriptAssistant
+import com.avinabadalal.textstories.domain.ai.AiConversationRepository
 import com.avinabadalal.textstories.domain.script.Scene
 import com.avinabadalal.textstories.domain.script.Script
 import com.avinabadalal.textstories.domain.script.ScriptEditor
@@ -40,6 +41,7 @@ data class EditorUiState(
 class EditorViewModel @Inject constructor(
     private val scriptRepository: ScriptRepository,
     private val aiScriptAssistant: AiScriptAssistant,
+    private val conversations: AiConversationRepository,
 ) : ViewModel() {
 
     private val mutableState = MutableStateFlow(EditorUiState())
@@ -58,6 +60,7 @@ class EditorViewModel @Inject constructor(
         viewModelScope.launch {
             val script = scriptRepository.observeScript(scriptId).first()
             mutableState.value = if (script == null) EditorUiState(notFound = true) else EditorUiState(ScriptHistory(script))
+            if (script != null) aiChat.restore(conversations.load(scriptId))
         }
     }
 
@@ -88,8 +91,10 @@ class EditorViewModel @Inject constructor(
         return null
     }
 
-    /** The conversation with the AI for this editing session; it is kept in memory only. */
-    private val aiChat = AiChatController(aiScriptAssistant, viewModelScope)
+    /** The conversation with the AI about this script; every message is stored on the device. */
+    private val aiChat = AiChatController(aiScriptAssistant, viewModelScope) { message ->
+        loadedScriptId?.let { conversations.save(it, message) }
+    }
     val aiChatState: StateFlow<AiChatState> = aiChat.state
 
     /**
@@ -104,6 +109,13 @@ class EditorViewModel @Inject constructor(
             currentScript = { checkNotNull(mutableState.value.history).present },
             applyScript = { script -> edit { Result.success(script) } },
         )
+    }
+
+    /** Deletes the stored conversation with the AI for this script, so the model starts without context. */
+    fun clearAiChat() {
+        val scriptId = loadedScriptId ?: return
+        aiChat.reset()
+        viewModelScope.launch { conversations.clear(scriptId) }
     }
 
     /** Marks the current [EditorUiState.aiMessage] as shown. */

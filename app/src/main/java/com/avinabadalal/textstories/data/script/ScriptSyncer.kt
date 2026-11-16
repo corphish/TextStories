@@ -6,6 +6,7 @@ import com.avinabadalal.textstories.data.local.ScriptEntity
 import com.avinabadalal.textstories.data.local.SyncState
 import com.avinabadalal.textstories.data.remote.RemoteScript
 import com.avinabadalal.textstories.data.remote.ScriptRemoteDataSource
+import com.avinabadalal.textstories.domain.ai.AiConversationRepository
 import com.avinabadalal.textstories.domain.auth.AuthRepository
 import com.avinabadalal.textstories.domain.script.ScriptCodec
 import javax.inject.Inject
@@ -28,6 +29,7 @@ class ScriptSyncer @Inject constructor(
     private val dao: ScriptDao,
     private val remote: ScriptRemoteDataSource,
     private val authRepository: AuthRepository,
+    private val conversations: AiConversationRepository,
 ) {
     /** Syncs for as long as the caller's coroutine is active; follows the signed-in user. */
     suspend fun run() {
@@ -69,6 +71,8 @@ class ScriptSyncer @Inject constructor(
 
     private suspend fun applyRemote(uid: String, remoteScript: RemoteScript) {
         val local = dao.get(remoteScript.id, uid)
+        // A script deleted on another device loses its conversation here too.
+        if (remoteScript.isDeleted) conversations.clear(remoteScript.id)
         when {
             local == null || remoteScript.lastModified > local.lastModified -> {
                 // Scripts from a newer app version cannot be decoded here and are left out.

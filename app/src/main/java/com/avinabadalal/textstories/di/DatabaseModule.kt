@@ -2,6 +2,7 @@ package com.avinabadalal.textstories.di
 
 import android.content.Context
 import androidx.room.Room
+import com.avinabadalal.textstories.data.local.AiMessageDao
 import com.avinabadalal.textstories.data.local.AppDatabase
 import com.avinabadalal.textstories.data.local.ScriptDao
 import dagger.Module
@@ -23,4 +24,7 @@ object DatabaseModule {
 
     @Provides
     fun provideScriptDao(database: AppDatabase): ScriptDao = database.scriptDao()
+
+    @Provides
+    fun provideAiMessageDao(database: AppDatabase): AiMessageDao = database.aiMessageDao()
 }

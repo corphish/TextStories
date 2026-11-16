@@ -3,6 +3,7 @@ package com.avinabadalal.textstories.data.script
 import com.avinabadalal.textstories.data.local.ScriptDao
 import com.avinabadalal.textstories.data.local.ScriptEntity
 import com.avinabadalal.textstories.data.local.SyncState
+import com.avinabadalal.textstories.domain.ai.AiConversationRepository
 import com.avinabadalal.textstories.domain.auth.AuthRepository
 import com.avinabadalal.textstories.domain.script.Script
 import com.avinabadalal.textstories.domain.script.ScriptCodec
@@ -22,6 +23,7 @@ import kotlinx.coroutines.flow.map
 class DefaultScriptRepository @Inject constructor(
     private val dao: ScriptDao,
     private val authRepository: AuthRepository,
+    private val conversations: AiConversationRepository,
 ) : ScriptRepository {
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -66,6 +68,7 @@ class DefaultScriptRepository @Inject constructor(
     override suspend fun deleteScript(id: String) {
         val uid = requireUser().uid
         val existing = dao.get(id, uid) ?: return
+        conversations.clear(id)
         dao.upsert(
             existing.copy(
                 isDeleted = true,

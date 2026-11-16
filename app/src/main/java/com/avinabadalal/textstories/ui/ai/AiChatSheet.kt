@@ -27,6 +27,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -40,6 +41,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
 import com.avinabadalal.textstories.R
+import com.avinabadalal.textstories.domain.ai.AiChatKind
+import com.avinabadalal.textstories.domain.ai.AiChatMessage
 import com.avinabadalal.textstories.domain.ai.AiStep
 
 private const val SHEET_HEIGHT_FRACTION = 0.8f
@@ -54,6 +57,7 @@ private const val BUBBLE_MAX_WIDTH_DP = 320
  * @param isWorking whether a request is running.
  * @param onSend sends a message; used for typed prompts and for tapped suggested answers.
  * @param emptyHint shown while the conversation is empty.
+ * @param onClear deletes the conversation; the button is shown only when there is something to delete.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -64,9 +68,15 @@ fun AiChatSheet(
     onSend: (String) -> Unit,
     onDismiss: () -> Unit,
     emptyHint: String = stringResource(R.string.ai_chat_empty),
+    onClear: (() -> Unit)? = null,
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxHeight(SHEET_HEIGHT_FRACTION).navigationBarsPadding().imePadding()) {
+            if (onClear != null && messages.isNotEmpty() && !isWorking) {
+                TextButton(onClick = onClear, modifier = Modifier.align(Alignment.End).padding(horizontal = 8.dp)) {
+                    Text(stringResource(R.string.ai_clear_conversation))
+                }
+            }
             val listState = rememberLazyListState()
             LaunchedEffect(messages.size, steps.size, isWorking) {
                 val rows = messages.size + if (isWorking) 1 else 0
