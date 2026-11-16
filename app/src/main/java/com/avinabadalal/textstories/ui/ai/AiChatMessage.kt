@@ -1,4 +1,4 @@
-package com.avinabadalal.textstories.ui.editor
+package com.avinabadalal.textstories.ui.ai
 
 import com.avinabadalal.textstories.domain.ai.AiRunInfo
 import com.avinabadalal.textstories.domain.ai.ConversationTurn

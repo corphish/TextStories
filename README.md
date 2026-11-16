@@ -18,7 +18,7 @@ Making a believable fake-chat video normally means typing every message by hand 
 
 ## Features
 
-- **Generate with AI.** Create a whole new script from one prompt on the script list screen.
+- **Generate with AI.** Create a whole new script from the script list screen in the same chat sheet as the editor: describe the story, answer any question the AI asks, and the finished script opens in the editor.
 - **AI chat with memory.** In the editor, a bottom-sheet chat remembers the conversation, so you can say "make that funnier". When a request is too vague the model asks one short question with suggested answers; tapping an answer sends it back. Each reply is a one-line summary of what changed (details on tap) and says which model answered it, cloud or on-device. Every AI change is applied straight away and is one undo step. The conversation lives in memory for the editing session and is not saved with the script.
 - **AI activity panel.** For every request the app shows each stage (safety check of the prompt, writing, applying tool calls, safety check of the result), whether it ran on-device or in the cloud, the model name, and the tool calls that changed the script. A "How AI is used" screen shows the on-device model state, the models in use and the routing rules.
 - **Safe content only.** Prompts and generated text are both moderated. Unsafe requests are rejected outright, and moderation fails closed.

@@ -1,4 +1,4 @@
-package com.avinabadalal.textstories.ui.editor
+package com.avinabadalal.textstories.ui.ai
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -41,8 +41,6 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
 import com.avinabadalal.textstories.R
 import com.avinabadalal.textstories.domain.ai.AiStep
-import com.avinabadalal.textstories.ui.ai.AiActivityPanel
-import com.avinabadalal.textstories.ui.ai.runLabel
 
 private const val SHEET_HEIGHT_FRACTION = 0.8f
 private const val BUBBLE_MAX_WIDTH_DP = 320
@@ -55,6 +53,7 @@ private const val BUBBLE_MAX_WIDTH_DP = 320
  * @param steps the stages of the running request, shown as the assistant's in-progress reply.
  * @param isWorking whether a request is running.
  * @param onSend sends a message; used for typed prompts and for tapped suggested answers.
+ * @param emptyHint shown while the conversation is empty.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -64,6 +63,7 @@ fun AiChatSheet(
     isWorking: Boolean,
     onSend: (String) -> Unit,
     onDismiss: () -> Unit,
+    emptyHint: String = stringResource(R.string.ai_chat_empty),
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxHeight(SHEET_HEIGHT_FRACTION).navigationBarsPadding().imePadding()) {
@@ -79,7 +79,7 @@ fun AiChatSheet(
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
             ) {
                 if (messages.isEmpty() && !isWorking) {
-                    item { Text(stringResource(R.string.ai_chat_empty), style = MaterialTheme.typography.bodyMedium) }
+                    item { Text(emptyHint, style = MaterialTheme.typography.bodyMedium) }
                 }
                 items(messages, key = { it.id }) { message ->
                     MessageRow(message, canAnswer = !isWorking && message.id == messages.last().id, onOption = onSend)

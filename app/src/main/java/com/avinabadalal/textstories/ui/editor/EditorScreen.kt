@@ -36,6 +36,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.avinabadalal.textstories.R
+import com.avinabadalal.textstories.ui.ai.AiChatSheet
+import com.avinabadalal.textstories.ui.ai.AiEntryBar
 import com.avinabadalal.textstories.ui.player.ScriptPlayer
 import com.avinabadalal.textstories.ui.share.ShareDialog
 import kotlinx.coroutines.launch
@@ -50,6 +52,7 @@ fun EditorScreen(
 ) {
     LaunchedEffect(scriptId) { viewModel.load(scriptId) }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val aiChat by viewModel.aiChatState.collectAsStateWithLifecycle()
     val history = state.history
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var showShareDialog by rememberSaveable { mutableStateOf(false) }
@@ -95,7 +98,7 @@ fun EditorScreen(
         bottomBar = {
             if (history != null) {
                 AiEntryBar(
-                    isWorking = state.isAiWorking,
+                    isWorking = aiChat.isWorking,
                     onClick = { showAiSheet = true },
                     modifier = Modifier.navigationBarsPadding(),
                 )
@@ -140,9 +143,9 @@ fun EditorScreen(
 
     if (showAiSheet && history != null) {
         AiChatSheet(
-            messages = state.chat,
-            steps = state.aiSteps,
-            isWorking = state.isAiWorking,
+            messages = aiChat.messages,
+            steps = aiChat.steps,
+            isWorking = aiChat.isWorking,
             onSend = viewModel::sendPrompt,
             onDismiss = { showAiSheet = false },
         )

@@ -81,8 +81,6 @@
     <string name="ai_prompt_hint">Ask AI to write or change this story…</string>
     <string name="ai_send">Send</string>
     <string name="generate_with_ai">Generate with AI</string>
-    <string name="generate_prompt_label">What should the story be about?</string>
-    <string name="generate">Generate</string>
         <string name="hide">Hide</string>
     <string name="ai_on_device">On-device</string>
     <string name="ai_cloud">Cloud</string>
@@ -127,4 +125,5 @@
     <string name="ai_chat_input_hint">Message the AI…</string>
     <string name="ai_show_details">Show details</string>
     <string name="ai_hide_details">Hide details</string>
+    <string name="ai_generate_empty">Describe the story you want and the AI will write it, for example "a group chat where my friends keep canceling plans". It may ask you a question first.</string>
 </resources>

@@ -41,9 +41,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.avinabadalal.textstories.R
-import com.avinabadalal.textstories.domain.ai.AiStep
 import com.avinabadalal.textstories.domain.script.Script
-import com.avinabadalal.textstories.ui.ai.AiActivityPanel
+import com.avinabadalal.textstories.ui.ai.AiChatSheet
 
 /**
  * Lists the user's scripts and lets them create, play and delete scripts.
@@ -65,7 +64,7 @@ fun ScriptListScreen(
     val scripts by viewModel.scripts.collectAsStateWithLifecycle()
     var showCreateDialog by rememberSaveable { mutableStateOf(false) }
     var showGenerateDialog by rememberSaveable { mutableStateOf(false) }
-    val generation by viewModel.generation.collectAsStateWithLifecycle()
+    val generateChat by viewModel.generateChatState.collectAsStateWithLifecycle()
     var scriptToDelete by rememberSaveable { mutableStateOf<String?>(null) }
 
     Scaffold(
@@ -116,20 +115,18 @@ fun ScriptListScreen(
         )
     }
     if (showGenerateDialog) {
-        GenerateScriptDialog(
-            isWorking = generation.isWorking,
-            message = generation.message,
-            steps = generation.steps,
-            onGenerate = { prompt ->
-                viewModel.generate(prompt) { id ->
+        AiChatSheet(
+            messages = generateChat.messages,
+            steps = generateChat.steps,
+            isWorking = generateChat.isWorking,
+            emptyHint = stringResource(R.string.ai_generate_empty),
+            onSend = { prompt ->
+                viewModel.sendGeneratePrompt(prompt) { id ->
                     showGenerateDialog = false
                     onEdit(id)
                 }
             },
-            onDismiss = {
-                showGenerateDialog = false
-                viewModel.generationMessageShown()
-            },
+            onDismiss = { showGenerateDialog = false },
         )
     }
     scriptToDelete?.let { id ->
@@ -190,39 +187,5 @@ private fun CreateScriptDialog(onConfirm: (String) -> Unit, onDismiss: () -> Uni
             }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
-    )
-}
-
-@Composable
-private fun GenerateScriptDialog(
-    isWorking: Boolean,
-    message: String?,
-    steps: List<AiStep>,
-    onGenerate: (String) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    var prompt by rememberSaveable { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = { if (!isWorking) onDismiss() },
-        title = { Text(stringResource(R.string.generate_with_ai)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(
-                    value = prompt,
-                    onValueChange = { prompt = it },
-                    label = { Text(stringResource(R.string.generate_prompt_label)) },
-                    minLines = 3,
-                    enabled = !isWorking,
-                )
-                if (steps.isNotEmpty()) AiActivityPanel(steps)
-                message?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { onGenerate(prompt.trim()) }, enabled = prompt.isNotBlank() && !isWorking) {
-                Text(stringResource(R.string.generate))
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss, enabled = !isWorking) { Text(stringResource(R.string.cancel)) } },
     )
 }
