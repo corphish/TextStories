@@ -72,4 +72,8 @@
     <string name="share_warning">Anyone you share this script with can see your name and, if included, your email address.</string>
     <string name="share_include_email">Include my email</string>
     <string name="share_file">Share file</string>
+    <string name="share_link">Share link</string>
+    <string name="share_link_note">A link makes a public copy of the script that anyone with the link can open.</string>
+    <string name="share_link_message">Watch "%1$s" in TextStories: %2$s</string>
+    <string name="share_failed">Could not share: %1$s</string>
 </resources>

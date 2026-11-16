@@ -3,6 +3,7 @@ package com.avinabadalal.textstories.ui.share
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.FileProvider
+import com.avinabadalal.textstories.R
 import com.avinabadalal.textstories.domain.script.Script
 import com.avinabadalal.textstories.domain.script.ScriptCodec
 import java.io.File
@@ -19,6 +20,15 @@ fun shareScriptFile(context: Context, script: Script) {
         type = JSON_MIME_TYPE
         putExtra(Intent.EXTRA_STREAM, uri)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    context.startActivity(Intent.createChooser(send, null))
+}
+
+/** Opens the system share sheet with the deep [link] to a published script. */
+fun shareScriptLink(context: Context, link: String, scriptName: String) {
+    val send = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_TEXT, context.getString(R.string.share_link_message, scriptName, link))
     }
     context.startActivity(Intent.createChooser(send, null))
 }
