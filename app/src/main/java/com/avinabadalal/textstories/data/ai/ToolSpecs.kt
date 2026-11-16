@@ -9,7 +9,9 @@ import com.google.firebase.ai.type.TemplateFunctionDeclaration
 import com.google.firebase.ai.type.TemplateTool
 import com.google.firebase.ai.type.Tool
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
@@ -165,13 +167,29 @@ internal object ToolSpecs {
         ),
     )
 
-    /** Reads the tool calls out of a response that follows [callsSchema]. */
-    fun parseCalls(responseJson: JsonObject): List<ToolCall> =
-        (responseJson["calls"] as? JsonArray ?: JsonArray(emptyList())).map { element ->
-            val call = element.jsonObject
-            ToolCall(
-                name = call.getValue("tool").jsonPrimitive.content,
-                args = JsonObject(call.filterKeys { it != "tool" }),
-            )
+    /**
+     * Reads the tool calls out of a model answer. A small on-device model does not always follow [callsSchema], so
+     * these shapes are accepted: `{"calls": [...]}`, a bare array of calls, or a single call object. A call whose
+     * "tool" is a scene type such as `delay` is read as `add_scene` of that type.
+     *
+     * @throws IllegalStateException if the answer holds no usable call.
+     */
+    fun parseCalls(answer: JsonElement): List<ToolCall> {
+        val calls = when (answer) {
+            is JsonArray -> answer
+            is JsonObject -> answer["calls"] as? JsonArray ?: if ("tool" in answer) JsonArray(listOf(answer)) else null
+            else -> null
         }
+        check(calls != null && calls.isNotEmpty()) { "The on-device model's answer contained no tool calls" }
+        return calls.map { element ->
+            val call = element.jsonObject
+            val tool = call["tool"]?.jsonPrimitive?.content ?: error("A tool call has no \"tool\"")
+            val args = call.filterKeys { it != "tool" }
+            when {
+                tool in ToolNames.all -> ToolCall(tool, JsonObject(args))
+                tool in sceneTypes -> ToolCall(ToolNames.ADD_SCENE, JsonObject(args + ("type" to JsonPrimitive(tool))))
+                else -> error("Unknown tool \"$tool\"")
+            }
+        }
+    }
 }
