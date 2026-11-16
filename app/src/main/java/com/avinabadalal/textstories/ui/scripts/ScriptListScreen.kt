@@ -38,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.avinabadalal.textstories.R
@@ -150,7 +151,7 @@ private fun ScriptCard(script: Script, onClick: () -> Unit, onEdit: () -> Unit, 
     OutlinedCard(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Row(Modifier.padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(script.name, style = MaterialTheme.typography.titleMedium)
+                Text(script.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (script.storyName.isNotBlank()) Text(script.storyName, style = MaterialTheme.typography.bodyMedium)
                 Text(
                     pluralStringResource(R.plurals.scene_count, script.scenes.size, script.scenes.size),

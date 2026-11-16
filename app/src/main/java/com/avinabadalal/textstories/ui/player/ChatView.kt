@@ -21,6 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextOverflow
 import com.avinabadalal.textstories.domain.player.ChatEntry
 import com.avinabadalal.textstories.domain.player.PlaybackState
 import com.avinabadalal.textstories.domain.script.Script
@@ -47,7 +48,14 @@ fun ChatView(script: Script, state: PlaybackState, modifier: Modifier = Modifier
     Column(modifier.background(colors.background)) {
         Box(Modifier.fillMaxWidth().background(colors.headerBackground).padding(16.dp), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(script.name, color = colors.primaryText, fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
+                Text(
+                    script.name,
+                    color = colors.primaryText,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 18.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 if (script.isGroupChat && script.participants.isNotEmpty()) {
                     Text(script.participants.joinToString(), color = colors.secondaryText, fontSize = 12.sp)
                 }

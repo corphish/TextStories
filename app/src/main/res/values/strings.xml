@@ -1,6 +1,6 @@
 <resources>
-    <string name="app_name">TextStories</string>
-    <string name="login_title">Welcome to TextStories</string>
+    <string name="app_name">Text Stories</string>
+    <string name="login_title">Welcome to Text Stories</string>
     <string name="login_subtitle">Sign in to create and play chat stories.</string>
     <string name="login_button">Sign in with Google</string>
     <string name="login_error">Sign-in failed: %1$s</string>
@@ -10,7 +10,7 @@
     <string name="player_play">Play</string>
     <string name="player_pause">Pause</string>
     <string name="player_restart">Restart</string>
-    <string name="player_unsupported">This story was made with a newer version of TextStories. Update the app to play it.</string>
+    <string name="player_unsupported">This story was made with a newer version of Text Stories. Update the app to play it.</string>
     <string name="back">Back</string>
     <string name="new_script">New script</string>
     <string name="chat_name">Chat name</string>
@@ -73,7 +73,7 @@
     <string name="share_file">Share file</string>
     <string name="share_link">Share link</string>
     <string name="share_link_note">A link makes a public copy of the script that anyone with the link can open.</string>
-    <string name="share_link_message">Watch "%1$s" in TextStories: %2$s</string>
+    <string name="share_link_message">Watch "%1$s" in Text Stories: %2$s</string>
     <string name="share_failed">Could not share: %1$s</string>
     <string name="shared_script_failed">Could not open the script: %1$s</string>
     <string name="save_to_my_scripts">Save to my scripts</string>

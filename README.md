@@ -1,8 +1,8 @@
-# TextStories
+# Text Stories
 
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 
-TextStories is an Android app for creating and playing the funny fake text-message conversations that are popular in reels and short videos. You describe a story in a prompt, the app writes the chat script, and a built-in player plays it back as an animated chat.
+Text Stories is an Android app for creating and playing the funny fake text-message conversations that are popular in reels and short videos. You describe a story in a prompt, the app writes the chat script, and a built-in player plays it back as an animated chat.
 
 Built for the **#BuildHybridAI 2026** hackathon: *build a generative AI app with Firebase AI Logic that runs AI on-device when it can and taps the cloud when it needs to.*
 
@@ -10,7 +10,7 @@ Built for the **#BuildHybridAI 2026** hackathon: *build a generative AI app with
 
 ## Value proposition
 
-Making a believable fake-chat video normally means typing every message by hand in a mock-up tool and fiddling with timing. TextStories turns one sentence into a ready-to-play chat with comic timing (typing indicators, delays, reactions, zoom and shake on the punchline), and lets you refine it by talking to it ("make the reply funnier"). It is free, needs no design skills, and keeps what it can on your phone:
+Making a believable fake-chat video normally means typing every message by hand in a mock-up tool and fiddling with timing. Text Stories turns one sentence into a ready-to-play chat with comic timing (typing indicators, delays, reactions, zoom and shake on the punchline), and lets you refine it by talking to it ("make the reply funnier"). It is free, needs no design skills, and keeps what it can on your phone:
 
 - Safety checks and short edits run **on-device** with Gemini Nano when the phone supports it, so that text never leaves the device and works offline.
 - Whole new stories are written by a **cloud** Gemini model, which is more capable.
