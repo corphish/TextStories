@@ -25,6 +25,8 @@ sealed interface AiOutcome {
  */
 interface AiScriptAssistant {
 
-    /** Changes [script] according to the user's [prompt]. */
-    suspend fun applyPrompt(prompt: String, script: Script): AiOutcome
+    /**
+     * Changes [script] according to the user's [prompt], reporting each stage through [onProgress] as it happens.
+     */
+    suspend fun applyPrompt(prompt: String, script: Script, onProgress: (AiStep) -> Unit = {}): AiOutcome
 }

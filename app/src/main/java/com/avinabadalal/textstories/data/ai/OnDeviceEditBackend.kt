@@ -1,5 +1,7 @@
 package com.avinabadalal.textstories.data.ai
 
+import com.avinabadalal.textstories.domain.ai.AiRunInfo
+import com.avinabadalal.textstories.domain.ai.AiRuntime
 import com.avinabadalal.textstories.domain.ai.ScriptAiBackend
 import com.avinabadalal.textstories.domain.ai.ScriptToolbox
 import com.google.firebase.ai.InferenceMode
@@ -18,21 +20,27 @@ import kotlinx.serialization.json.jsonObject
 @Singleton
 class OnDeviceEditBackend @Inject constructor(
     aiModels: AiModels,
+    private val aiSettings: AiSettings,
     private val onDeviceModelManager: OnDeviceModelManager,
 ) : ScriptAiBackend {
 
-    private val model = aiModels.structured(
+    private val model by lazy {
+        aiModels.structured(
         systemInstruction = AiPrompts.SYSTEM_INSTRUCTION + "\n" + CALLS_INSTRUCTION,
         schema = ToolSpecs.callsSchema,
         mode = InferenceMode.ONLY_ON_DEVICE,
-    )
+        )
+    }
+
+    override val plannedRun = AiRunInfo(AiRuntime.ON_DEVICE, OnDeviceModelManager.DEFAULT_MODEL_NAME)
 
     override suspend fun isAvailable(): Boolean = onDeviceModelManager.isAvailable()
 
-    override suspend fun run(prompt: String, toolbox: ScriptToolbox) {
+    override suspend fun run(prompt: String, toolbox: ScriptToolbox): AiRunInfo {
         val response = model.generateContent(AiPrompts.userTurn(prompt, toolbox.script))
         val calls = ToolSpecs.parseCalls(Json.parseToJsonElement(checkNotNull(response.text) { "Empty response" }).jsonObject)
         calls.forEach { call -> toolbox.execute(call).getOrThrow() }
+        return response.toRunInfo(onDeviceModelManager, aiSettings.current().cloudLiteModel)
     }
 
     private companion object {

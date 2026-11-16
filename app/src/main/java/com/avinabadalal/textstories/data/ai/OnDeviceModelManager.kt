@@ -31,6 +31,25 @@ class OnDeviceModelManager @Inject constructor(
         false
     }
 
+    /** Returns the current state of the on-device model, or [OnDeviceModelStatus.UNAVAILABLE] if it cannot be determined. */
+    suspend fun status(): OnDeviceModelStatus = try {
+        extension?.checkStatus() ?: OnDeviceModelStatus.UNAVAILABLE
+    } catch (cancellation: CancellationException) {
+        throw cancellation
+    } catch (failure: Exception) {
+        Log.w(TAG, "Could not check the on-device model", failure)
+        OnDeviceModelStatus.UNAVAILABLE
+    }
+
+    /** Returns the name of the on-device model, or [DEFAULT_MODEL_NAME] if it is unknown. */
+    suspend fun modelName(): String = try {
+        extension?.getModelName()?.takeIf { it.isNotBlank() } ?: DEFAULT_MODEL_NAME
+    } catch (cancellation: CancellationException) {
+        throw cancellation
+    } catch (failure: Exception) {
+        DEFAULT_MODEL_NAME
+    }
+
     /** Starts downloading the on-device model if the device supports it and it is not downloaded yet. */
     suspend fun downloadIfNeeded() {
         try {
@@ -47,7 +66,10 @@ class OnDeviceModelManager @Inject constructor(
         }
     }
 
-    private companion object {
-        const val TAG = "OnDeviceModelManager"
+    companion object {
+        private const val TAG = "OnDeviceModelManager"
+
+        /** Name shown when the device does not report its on-device model's name. */
+        const val DEFAULT_MODEL_NAME = "Gemini Nano"
     }
 }

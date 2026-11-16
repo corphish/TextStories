@@ -48,6 +48,11 @@ class ScriptToolbox(initial: Script) {
     var appliedCalls: Int = 0
         private set
 
+    /** One short line per call that changed the script, such as `add_scene message m1`, oldest first. */
+    val appliedSummaries: List<String> get() = summaries
+
+    private val summaries = mutableListOf<String>()
+
     /**
      * Runs [call]. On success returns a short description of what changed; on failure returns the reason, which
      * is written so that a model can correct itself, and the script stays unchanged.
@@ -63,7 +68,10 @@ class ScriptToolbox(initial: Script) {
         }.getOrThrow()
         script = edited
         appliedCalls++
-        "${call.name} done"
+        val subject = listOf("type", "id", "sceneId").mapNotNull { call.args.string(it) }.joinToString(" ")
+        val summary = "${call.name} $subject".trim()
+        summaries += summary
+        summary
     }
 
     private fun newScene(args: JsonObject): Scene {

@@ -1,6 +1,8 @@
 package com.avinabadalal.textstories.data.ai
 
 import android.util.Log
+import com.avinabadalal.textstories.domain.ai.AiRunInfo
+import com.avinabadalal.textstories.domain.ai.AiRuntime
 import com.avinabadalal.textstories.domain.ai.ScriptAiBackend
 import com.avinabadalal.textstories.domain.ai.ScriptToolbox
 import com.avinabadalal.textstories.domain.ai.ToolCall
@@ -21,7 +23,7 @@ import kotlinx.serialization.json.JsonPrimitive
  * Cloud model that edits the script through function calling. When a tool call fails, the error is handed back
  * to the model so that it can correct the call, for a few rounds.
  *
- * The model, system instruction and tool names live in a server prompt template ([AiConfig.CLOUD_TEMPLATE_ID]) so
+ * The model, system instruction and tool names live in a server prompt template ([aiSettings.current().cloudTemplateId]) so
  * they can be changed without releasing the app. If the template cannot be used, for example because it does
  * not exist yet, the same prompt is sent from the app instead.
  */
@@ -29,17 +31,22 @@ import kotlinx.serialization.json.JsonPrimitive
 @Singleton
 class CloudToolBackend @Inject constructor(
     private val aiModels: AiModels,
+    private val onDeviceModelManager: OnDeviceModelManager,
+    private val aiSettings: AiSettings,
 ) : ScriptAiBackend {
 
     private val inlineModel by lazy { aiModels.cloudWithTools(AiPrompts.SYSTEM_INSTRUCTION, ToolSpecs.tools) }
     private val templateModel by lazy { aiModels.templateWithTools() }
 
+    override val plannedRun: AiRunInfo
+        get() = AiRunInfo(AiRuntime.CLOUD, aiSettings.current().cloudModel, viaServerTemplate = true)
+
     override suspend fun isAvailable(): Boolean = true
 
-    override suspend fun run(prompt: String, toolbox: ScriptToolbox) {
-        try {
-            val chat = templateModel.startChat(AiConfig.CLOUD_TEMPLATE_ID, emptyMap())
-            converse(prompt, toolbox, chat::sendMessage)
+    override suspend fun run(prompt: String, toolbox: ScriptToolbox): AiRunInfo {
+        return try {
+            val chat = templateModel.startChat(aiSettings.current().cloudTemplateId, emptyMap())
+            converse(prompt, toolbox, viaServerTemplate = true, chat::sendMessage)
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (blocked: PromptBlockedException) {
@@ -49,23 +56,25 @@ class CloudToolBackend @Inject constructor(
         } catch (failure: Exception) {
             if (toolbox.appliedCalls > 0) throw failure
             Log.w(TAG, "Server prompt template unavailable, using the in-app prompt", failure)
-            converse(prompt, toolbox, inlineModel.startChat()::sendMessage)
+            converse(prompt, toolbox, viaServerTemplate = false, inlineModel.startChat()::sendMessage)
         }
     }
 
     private suspend fun converse(
         prompt: String,
         toolbox: ScriptToolbox,
+        viaServerTemplate: Boolean,
         send: suspend (Content) -> GenerateContentResponse,
-    ) {
+    ): AiRunInfo {
         var response = send(content("user") { text(AiPrompts.userTurn(prompt, toolbox.script)) })
+        val runInfo = response.toRunInfo(onDeviceModelManager, aiSettings.current().cloudModel, viaServerTemplate)
         repeat(MAX_ROUNDS) {
             val calls = response.functionCalls
-            if (calls.isEmpty()) return
+            if (calls.isEmpty()) return runInfo
             val results = calls.map { call ->
                 call.name to toolbox.execute(ToolCall(call.name, JsonObject(call.args)))
             }
-            if (results.all { it.second.isSuccess }) return
+            if (results.all { it.second.isSuccess }) return runInfo
             response = send(
                 content(role = "function") {
                     results.forEach { (name, result) ->
@@ -78,6 +87,7 @@ class CloudToolBackend @Inject constructor(
                 },
             )
         }
+        return runInfo
     }
 
     private companion object {

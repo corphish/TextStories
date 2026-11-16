@@ -9,6 +9,9 @@ sealed interface ModerationVerdict {
     data class Unsafe(val reason: String) : ModerationVerdict
 }
 
+/** A [verdict] together with the model [run] that reached it. */
+data class ModerationResult(val verdict: ModerationVerdict, val run: AiRunInfo?)
+
 /** Decides whether text is safe for the app. Only safe content is allowed. */
 interface ContentModerator {
 
@@ -17,5 +20,5 @@ interface ContentModerator {
      *
      * @throws Exception if the check could not be made; callers must then treat the text as not allowed.
      */
-    suspend fun moderate(text: String): ModerationVerdict
+    suspend fun moderate(text: String): ModerationResult
 }

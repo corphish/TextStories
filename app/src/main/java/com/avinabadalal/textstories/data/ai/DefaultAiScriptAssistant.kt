@@ -1,8 +1,13 @@
 package com.avinabadalal.textstories.data.ai
 
 import com.avinabadalal.textstories.domain.ai.AiOutcome
+import com.avinabadalal.textstories.domain.ai.AiRunInfo
 import com.avinabadalal.textstories.domain.ai.AiScriptAssistant
+import com.avinabadalal.textstories.domain.ai.AiStep
+import com.avinabadalal.textstories.domain.ai.AiStepKind
+import com.avinabadalal.textstories.domain.ai.AiStepStatus
 import com.avinabadalal.textstories.domain.ai.ContentModerator
+import com.avinabadalal.textstories.domain.ai.ModerationResult
 import com.avinabadalal.textstories.domain.ai.ModerationVerdict
 import com.avinabadalal.textstories.domain.ai.ScriptAiBackend
 import com.avinabadalal.textstories.domain.ai.ScriptToolbox
@@ -23,7 +28,8 @@ import kotlin.coroutines.cancellation.CancellationException
  *    else (like a whole new story) to the cloud model first; each is the fallback of the other.
  * 3. The text the model produced is moderated before the result is returned.
  *
- * Moderation fails closed: if text cannot be checked, nothing is returned.
+ * Moderation fails closed: if text cannot be checked, nothing is returned. Every stage is reported as an
+ * [AiStep] so the UI can show how AI is used.
  */
 @OptIn(PublicPreviewAPI::class)
 @Singleton
@@ -31,62 +37,100 @@ class DefaultAiScriptAssistant @Inject constructor(
     private val moderator: ContentModerator,
     private val cloudBackend: CloudToolBackend,
     private val onDeviceBackend: OnDeviceEditBackend,
+    private val aiSettings: AiSettings,
 ) : AiScriptAssistant {
 
-    override suspend fun applyPrompt(prompt: String, script: Script): AiOutcome {
+    override suspend fun applyPrompt(prompt: String, script: Script, onProgress: (AiStep) -> Unit): AiOutcome {
         val request = prompt.trim()
         if (request.isEmpty()) return AiOutcome.Failed("Describe what you want first")
         if (request.length > MAX_PROMPT_LENGTH) return AiOutcome.Failed("The request is too long")
+        aiSettings.awaitInitialFetch()
+        if (!aiSettings.current().isEnabled) return AiOutcome.Failed("AI features are switched off right now")
 
-        when (val verdict = checkOrFail(request) { return it }) {
-            is ModerationVerdict.Unsafe -> return AiOutcome.Rejected(verdict.reason)
-            ModerationVerdict.Safe -> Unit
-        }
+        val promptCheck = moderate(AiStepKind.CHECK_REQUEST, "check_request", request, onProgress) { return it }
+        if (promptCheck is ModerationVerdict.Unsafe) return AiOutcome.Rejected(promptCheck.reason)
 
         var lastFailure: String? = null
-        for ((backend, isOnDevice) in backendOrder(request, script)) {
-            if (!backend.isAvailable()) continue
+        for ((index, backend) in backendOrder(request, script).withIndex()) {
+            val stepId = "generate_$index"
+            val planned = backend.plannedRun
+            if (!backend.isAvailable()) {
+                onProgress(AiStep(stepId, AiStepKind.GENERATE, AiStepStatus.SKIPPED, planned, "Not available on this device"))
+                continue
+            }
+            onProgress(AiStep(stepId, AiStepKind.GENERATE, AiStepStatus.RUNNING, planned))
             val toolbox = ScriptToolbox(script)
-            try {
+            val actual: AiRunInfo = try {
                 backend.run(request, toolbox)
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (_: PromptBlockedException) {
+                onProgress(AiStep(stepId, AiStepKind.GENERATE, AiStepStatus.FAILED, planned, "Blocked by the safety filter"))
                 return AiOutcome.Rejected("The request was blocked by the safety filter")
             } catch (_: ResponseStoppedException) {
+                onProgress(AiStep(stepId, AiStepKind.GENERATE, AiStepStatus.FAILED, planned, "Blocked by the safety filter"))
                 return AiOutcome.Rejected("The response was blocked by the safety filter")
             } catch (failure: Exception) {
                 lastFailure = failure.message ?: failure.toString()
+                onProgress(AiStep(stepId, AiStepKind.GENERATE, AiStepStatus.FAILED, planned, lastFailure))
                 continue
             }
             if (toolbox.appliedCalls == 0) {
                 lastFailure = "The model made no changes"
+                onProgress(AiStep(stepId, AiStepKind.GENERATE, AiStepStatus.FAILED, actual, lastFailure))
                 continue
             }
-            val generatedText = generatedText(script, toolbox.script)
-            when (val verdict = checkOrFail(generatedText) { return it }) {
-                is ModerationVerdict.Unsafe -> return AiOutcome.Rejected("The generated story was not allowed: ${verdict.reason}")
-                ModerationVerdict.Safe -> return AiOutcome.Edited(toolbox.script, usedOnDevice = isOnDevice)
+            onProgress(AiStep(stepId, AiStepKind.GENERATE, AiStepStatus.DONE, actual))
+            onProgress(
+                AiStep("apply_tools", AiStepKind.APPLY_TOOLS, AiStepStatus.DONE, detail = toolbox.appliedSummaries.joinToString("\n")),
+            )
+
+            val resultCheck = moderate(AiStepKind.CHECK_RESULT, "check_result", generatedText(script, toolbox.script), onProgress) { return it }
+            if (resultCheck is ModerationVerdict.Unsafe) {
+                return AiOutcome.Rejected("The generated story was not allowed: ${resultCheck.reason}")
             }
+            return AiOutcome.Edited(toolbox.script, usedOnDevice = backend === onDeviceBackend)
         }
         return AiOutcome.Failed(lastFailure ?: "No AI model is available right now")
     }
 
-    /** Backends to try, in order, paired with whether each is the on-device one. */
-    private fun backendOrder(prompt: String, script: Script): List<Pair<ScriptAiBackend, Boolean>> {
-        val isShortEdit = script.scenes.isNotEmpty() && prompt.length <= SHORT_EDIT_MAX_LENGTH
-        val cloud = cloudBackend to false
-        val onDevice = onDeviceBackend to true
-        return if (isShortEdit) listOf(onDevice, cloud) else listOf(cloud, onDevice)
+    /** Backends to try, in order. */
+    private fun backendOrder(prompt: String, script: Script): List<ScriptAiBackend> {
+        val isShortEdit = script.scenes.isNotEmpty() && prompt.length <= aiSettings.current().shortEditMaxLength
+        return if (isShortEdit) listOf(onDeviceBackend, cloudBackend) else listOf(cloudBackend, onDeviceBackend)
     }
 
-    /** Moderates [text]; if that is impossible, returns the failure through [onFailure]'s non-local return. */
-    private suspend inline fun checkOrFail(text: String, onFailure: (AiOutcome) -> Nothing): ModerationVerdict = try {
-        moderator.moderate(text)
-    } catch (cancellation: CancellationException) {
-        throw cancellation
-    } catch (_: Exception) {
-        onFailure(AiOutcome.Failed("Could not check the content for safety. Try again."))
+    /**
+     * Moderates [text], reporting the step. If the check cannot be made, returns the failure through
+     * [onFailure]'s non-local return.
+     */
+    private suspend inline fun moderate(
+        kind: AiStepKind,
+        stepId: String,
+        text: String,
+        onProgress: (AiStep) -> Unit,
+        onFailure: (AiOutcome) -> Nothing,
+    ): ModerationVerdict {
+        onProgress(AiStep(stepId, kind, AiStepStatus.RUNNING))
+        val result: ModerationResult = try {
+            moderator.moderate(text)
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (failure: Exception) {
+            onProgress(AiStep(stepId, kind, AiStepStatus.FAILED, detail = "Could not be checked"))
+            onFailure(AiOutcome.Failed("Could not check the content for safety. Try again."))
+        }
+        val unsafe = result.verdict as? ModerationVerdict.Unsafe
+        onProgress(
+            AiStep(
+                stepId,
+                kind,
+                if (unsafe == null) AiStepStatus.DONE else AiStepStatus.FAILED,
+                result.run,
+                unsafe?.reason ?: "Safe",
+            ),
+        )
+        return result.verdict
     }
 
     /** All text of [after] that is new or changed compared to [before]. */
@@ -112,6 +156,5 @@ class DefaultAiScriptAssistant @Inject constructor(
 
     private companion object {
         const val MAX_PROMPT_LENGTH = 1_000
-        const val SHORT_EDIT_MAX_LENGTH = 200
     }
 }

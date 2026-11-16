@@ -18,13 +18,15 @@ import javax.inject.Singleton
 /** Creates the Firebase AI Logic models: cloud models with tools, and hybrid models with structured JSON output. */
 @OptIn(PublicPreviewAPI::class)
 @Singleton
-class AiModels @Inject constructor() {
+class AiModels @Inject constructor(
+    private val aiSettings: AiSettings,
+) {
 
     private val ai get() = Firebase.ai(backend = GenerativeBackend.googleAI())
 
     /** A cloud-only model that can call [tools]; on-device models cannot use tools. */
     fun cloudWithTools(systemInstruction: String, tools: List<Tool>): GenerativeModel = ai.generativeModel(
-        modelName = AiConfig.CLOUD_MODEL,
+        modelName = aiSettings.current().cloudModel,
         generationConfig = generationConfig { temperature = CREATIVE_TEMPERATURE },
         tools = tools,
         systemInstruction = content { text(systemInstruction) },
@@ -39,7 +41,7 @@ class AiModels @Inject constructor() {
      * With [InferenceMode.PREFER_ON_DEVICE] or [InferenceMode.PREFER_IN_CLOUD] the other side is the fallback.
      */
     fun structured(systemInstruction: String, schema: Schema, mode: InferenceMode): GenerativeModel = ai.generativeModel(
-        modelName = AiConfig.CLOUD_LITE_MODEL,
+        modelName = aiSettings.current().cloudLiteModel,
         generationConfig = generationConfig {
             responseMimeType = "application/json"
             responseSchema = schema

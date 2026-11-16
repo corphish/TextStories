@@ -1,6 +1,7 @@
 package com.avinabadalal.textstories.data.ai
 
 import com.avinabadalal.textstories.domain.ai.ContentModerator
+import com.avinabadalal.textstories.domain.ai.ModerationResult
 import com.avinabadalal.textstories.domain.ai.ModerationVerdict
 import com.google.firebase.ai.InferenceMode
 import com.google.firebase.ai.type.PromptBlockedException
@@ -21,9 +22,12 @@ import kotlinx.serialization.json.jsonPrimitive
 @Singleton
 class FirebaseContentModerator @Inject constructor(
     aiModels: AiModels,
+    private val aiSettings: AiSettings,
+    private val onDeviceModelManager: OnDeviceModelManager,
 ) : ContentModerator {
 
-    private val model = aiModels.structured(
+    private val model by lazy {
+        aiModels.structured(
         systemInstruction = INSTRUCTION,
         schema = Schema.obj(
             mapOf(
@@ -33,23 +37,25 @@ class FirebaseContentModerator @Inject constructor(
             optionalProperties = listOf("reason"),
         ),
         mode = InferenceMode.PREFER_ON_DEVICE,
-    )
+        )
+    }
 
-    override suspend fun moderate(text: String): ModerationVerdict {
-        if (text.isBlank()) return ModerationVerdict.Safe
+    override suspend fun moderate(text: String): ModerationResult {
+        if (text.isBlank()) return ModerationResult(ModerationVerdict.Safe, run = null)
         val response = try {
             model.generateContent("Review the following text.\n<<<\n$text\n>>>")
         } catch (_: PromptBlockedException) {
-            return ModerationVerdict.Unsafe("The text was blocked by the safety filter")
+            return ModerationResult(ModerationVerdict.Unsafe("The text was blocked by the safety filter"), run = null)
         } catch (_: ResponseStoppedException) {
-            return ModerationVerdict.Unsafe("The text was blocked by the safety filter")
+            return ModerationResult(ModerationVerdict.Unsafe("The text was blocked by the safety filter"), run = null)
         }
         val result = Json.parseToJsonElement(checkNotNull(response.text) { "Empty moderation response" }).jsonObject
-        return when (result["verdict"]?.jsonPrimitive?.content) {
+        val verdict = when (result["verdict"]?.jsonPrimitive?.content) {
             SAFE -> ModerationVerdict.Safe
             UNSAFE -> ModerationVerdict.Unsafe(result["reason"]?.jsonPrimitive?.content ?: "Not allowed")
             else -> error("Unexpected moderation verdict")
         }
+        return ModerationResult(verdict, response.toRunInfo(onDeviceModelManager, aiSettings.current().cloudLiteModel))
     }
 
     private companion object {
