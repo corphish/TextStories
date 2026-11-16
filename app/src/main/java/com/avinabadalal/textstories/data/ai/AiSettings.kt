@@ -49,7 +49,7 @@ class AiSettings @Inject constructor(
                 KEY_CLOUD_MODEL to "gemini-3.8-flash",
                 KEY_CLOUD_LITE_MODEL to "gemini-3.5-flash-lite",
                 KEY_TEMPLATE_ID to "textstories-script-edit",
-                KEY_USE_TEMPLATE to true,
+                KEY_USE_TEMPLATE to false,
                 KEY_SHORT_EDIT_MAX_LENGTH to 200L,
             ),
         )
