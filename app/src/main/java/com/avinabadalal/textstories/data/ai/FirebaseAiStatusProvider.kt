@@ -29,6 +29,7 @@ class FirebaseAiStatusProvider @Inject constructor(
             cloudModel = settings.cloudModel,
             cloudLiteModel = settings.cloudLiteModel,
             templateId = settings.cloudTemplateId,
+            useServerTemplate = settings.useServerTemplate,
             shortEditMaxLength = settings.shortEditMaxLength,
             isEnabled = settings.isEnabled,
         )

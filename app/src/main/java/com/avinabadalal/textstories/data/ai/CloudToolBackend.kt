@@ -42,7 +42,7 @@ class CloudToolBackend @Inject constructor(
     private val templateModel by lazy { aiModels.templateWithTools() }
 
     override val plannedRun: AiRunInfo
-        get() = AiRunInfo(AiRuntime.CLOUD, aiSettings.current().cloudModel, viaServerTemplate = true)
+        get() = aiSettings.current().let { AiRunInfo(AiRuntime.CLOUD, it.cloudModel, viaServerTemplate = it.useServerTemplate) }
 
     override suspend fun isAvailable(): Boolean = true
 

@@ -10,7 +10,8 @@ enum class OnDeviceStatus { UNAVAILABLE, DOWNLOADABLE, DOWNLOADING, AVAILABLE }
  * @property onDeviceModel name of the on-device model.
  * @property cloudModel cloud model that writes and edits scripts.
  * @property cloudLiteModel cloud model used for moderation and as the cloud side of hybrid calls.
- * @property templateId server prompt template of [cloudModel].
+ * @property templateId server prompt template of [cloudModel], used only when [useServerTemplate].
+ * @property useServerTemplate whether the cloud model runs from the server prompt template instead of the in-app prompt.
  * @property shortEditMaxLength longest prompt, in characters, that counts as a short edit and tries on-device first.
  * @property isEnabled false if AI features are switched off remotely.
  */
@@ -20,6 +21,7 @@ data class AiStatus(
     val cloudModel: String,
     val cloudLiteModel: String,
     val templateId: String,
+    val useServerTemplate: Boolean,
     val shortEditMaxLength: Int,
     val isEnabled: Boolean,
 )

@@ -53,7 +53,10 @@ fun AiStatusScreen(onBack: () -> Unit, viewModel: AiStatusViewModel = hiltViewMo
                 OnDeviceCard(current, onDownload = viewModel::download)
                 InfoCard(stringResource(R.string.ai_cloud_models)) {
                     Text(stringResource(R.string.ai_cloud_writer, current.cloudModel))
-                    Text(stringResource(R.string.ai_cloud_template, current.templateId))
+                    Text(
+                        if (current.useServerTemplate) stringResource(R.string.ai_cloud_template, current.templateId)
+                        else stringResource(R.string.ai_cloud_in_app_prompt),
+                    )
                     Text(stringResource(R.string.ai_cloud_lite, current.cloudLiteModel))
                 }
                 InfoCard(stringResource(R.string.ai_routing)) {

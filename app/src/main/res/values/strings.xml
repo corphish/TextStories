@@ -102,6 +102,7 @@
     <string name="ai_download">Download model</string>
     <string name="ai_cloud_models">Cloud models</string>
     <string name="ai_cloud_writer">Writes new stories: %1$s</string>
+    <string name="ai_cloud_in_app_prompt">Prompt: built into the app</string>
     <string name="ai_cloud_template">Server prompt template: %1$s</string>
     <string name="ai_cloud_lite">Moderation fallback: %1$s</string>
     <string name="ai_routing">Where requests run</string>
