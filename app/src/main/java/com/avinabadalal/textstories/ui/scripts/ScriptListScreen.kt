@@ -16,14 +16,16 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -59,6 +61,8 @@ fun ScriptListScreen(
 ) {
     val scripts by viewModel.scripts.collectAsStateWithLifecycle()
     var showCreateDialog by rememberSaveable { mutableStateOf(false) }
+    var showGenerateDialog by rememberSaveable { mutableStateOf(false) }
+    val generation by viewModel.generation.collectAsStateWithLifecycle()
     var scriptToDelete by rememberSaveable { mutableStateOf<String?>(null) }
 
     Scaffold(
@@ -69,8 +73,13 @@ fun ScriptListScreen(
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = { showCreateDialog = true }) {
-                Icon(Icons.Default.Add, contentDescription = stringResource(R.string.new_script))
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                SmallFloatingActionButton(onClick = { showCreateDialog = true }) {
+                    Icon(Icons.Default.Add, contentDescription = stringResource(R.string.new_script))
+                }
+                ExtendedFloatingActionButton(onClick = { showGenerateDialog = true }) {
+                    Text(stringResource(R.string.generate_with_ai))
+                }
             }
         },
     ) { padding ->
@@ -98,6 +107,22 @@ fun ScriptListScreen(
                 showCreateDialog = false
             },
             onDismiss = { showCreateDialog = false },
+        )
+    }
+    if (showGenerateDialog) {
+        GenerateScriptDialog(
+            isWorking = generation.isWorking,
+            message = generation.message,
+            onGenerate = { prompt ->
+                viewModel.generate(prompt) { id ->
+                    showGenerateDialog = false
+                    onEdit(id)
+                }
+            },
+            onDismiss = {
+                showGenerateDialog = false
+                viewModel.generationMessageShown()
+            },
         )
     }
     scriptToDelete?.let { id ->
@@ -158,5 +183,38 @@ private fun CreateScriptDialog(onConfirm: (String) -> Unit, onDismiss: () -> Uni
             }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+@Composable
+private fun GenerateScriptDialog(
+    isWorking: Boolean,
+    message: String?,
+    onGenerate: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var prompt by rememberSaveable { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = { if (!isWorking) onDismiss() },
+        title = { Text(stringResource(R.string.generate_with_ai)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(
+                    value = prompt,
+                    onValueChange = { prompt = it },
+                    label = { Text(stringResource(R.string.generate_prompt_label)) },
+                    minLines = 3,
+                    enabled = !isWorking,
+                )
+                if (isWorking) CircularProgressIndicator()
+                message?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onGenerate(prompt.trim()) }, enabled = prompt.isNotBlank() && !isWorking) {
+                Text(stringResource(R.string.generate))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss, enabled = !isWorking) { Text(stringResource(R.string.cancel)) } },
     )
 }

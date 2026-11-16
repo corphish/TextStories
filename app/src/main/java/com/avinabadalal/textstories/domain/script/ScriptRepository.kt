@@ -11,6 +11,9 @@ interface ScriptRepository {
     /** Emits the script with [id], or null if it does not exist or was deleted. */
     fun observeScript(id: String): Flow<Script?>
 
+    /** Returns a new empty script named [name], authored by the signed-in user, without storing it. */
+    suspend fun newScript(name: String): Script
+
     /** Creates, stores and returns a new empty script named [name], authored by the signed-in user. */
     suspend fun createScript(name: String): Script
 

@@ -80,4 +80,7 @@
     <string name="saved_to_my_scripts">Saved to my scripts</string>
     <string name="ai_prompt_hint">Describe a story or a change…</string>
     <string name="ai_send">Send</string>
+    <string name="generate_with_ai">Generate with AI</string>
+    <string name="generate_prompt_label">What should the story be about?</string>
+    <string name="generate">Generate</string>
 </resources>

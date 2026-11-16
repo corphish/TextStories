@@ -35,17 +35,17 @@ class DefaultScriptRepository @Inject constructor(
         if (user == null) emptyFlow() else dao.observe(id, user.uid).map { it?.toScriptOrNull() }
     }
 
-    override suspend fun createScript(name: String): Script {
+    override suspend fun newScript(name: String): Script {
         val user = requireUser()
-        return saveScript(
-            Script(
-                id = UUID.randomUUID().toString(),
-                name = name,
-                createdByName = user.displayName,
-                createdByEmail = user.email,
-            ),
+        return Script(
+            id = UUID.randomUUID().toString(),
+            name = name,
+            createdByName = user.displayName,
+            createdByEmail = user.email,
         )
     }
+
+    override suspend fun createScript(name: String): Script = saveScript(newScript(name))
 
     override suspend fun saveScript(script: Script): Script {
         val stored = script.copy(lastModified = System.currentTimeMillis())
