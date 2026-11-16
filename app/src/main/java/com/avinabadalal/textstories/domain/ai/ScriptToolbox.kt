@@ -48,7 +48,7 @@ class ScriptToolbox(initial: Script) {
     var appliedCalls: Int = 0
         private set
 
-    /** One short line per call that changed the script, such as `add_scene message m1`, oldest first. */
+    /** One plain-words line per call that changed the script, such as `Added message from Sam: "Hi"`, oldest first. */
     val appliedSummaries: List<String> get() = summaries
 
     private val summaries = mutableListOf<String>()
@@ -58,6 +58,7 @@ class ScriptToolbox(initial: Script) {
      * is written so that a model can correct itself, and the script stays unchanged.
      */
     fun execute(call: ToolCall): Result<String> = runCatching {
+        val before = script
         val edited = when (call.name) {
             ToolNames.UPDATE_PROPERTIES -> ScriptEditor.updateProperties(script, call.args.toPropertyChanges())
             ToolNames.ADD_SCENE -> ScriptEditor.addScene(script, newScene(call.args), call.args.string("afterSceneId"))
@@ -68,8 +69,7 @@ class ScriptToolbox(initial: Script) {
         }.getOrThrow()
         script = edited
         appliedCalls++
-        val subject = listOf("type", "id", "sceneId").mapNotNull { call.args.string(it) }.joinToString(" ")
-        val summary = "${call.name} $subject".trim()
+        val summary = describeToolCall(call, before, edited)
         summaries += summary
         summary
     }
