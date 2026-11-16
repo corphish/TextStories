@@ -20,7 +20,8 @@ import kotlinx.coroutines.launch
  * Keeps the local database and the user's Firestore scripts in step while a user is signed in.
  *
  * Local changes marked pending are uploaded; remote changes are applied locally. When both sides differ,
- * the copy with the larger `lastModified` wins.
+ * the copy with the larger `lastModified` wins. Deletions travel as tombstones (`isDeleted`), so a script
+ * deleted on one device disappears on the others.
  */
 @Singleton
 class ScriptSyncer @Inject constructor(
@@ -81,6 +82,7 @@ class ScriptSyncer @Inject constructor(
                         scriptJson = remoteScript.scriptJson,
                         lastModified = remoteScript.lastModified,
                         syncState = SyncState.SYNCED,
+                        isDeleted = remoteScript.isDeleted,
                     ),
                 )
             }
