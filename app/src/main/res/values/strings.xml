@@ -127,4 +127,10 @@
     <string name="ai_hide_details">Hide details</string>
     <string name="ai_generate_empty">Describe the story you want and the AI will write it, for example "a group chat where my friends keep canceling plans". It may ask you a question first.</string>
     <string name="ai_clear_conversation">Clear conversation</string>
+    <string name="export_video">Export video</string>
+    <string name="export_progress">Rendering the video… %1$d%% (%2$d seconds long)</string>
+    <string name="export_keep_open">Keep the app open until it is done.</string>
+    <string name="export_saved">Saved to Movies/Text Stories.</string>
+    <string name="export_failed">Could not export the video: %1$s</string>
+    <string name="export_close">Close</string>
 </resources>

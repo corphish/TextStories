@@ -1,7 +1,10 @@
 package com.avinabadalal.textstories.ui.editor
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -39,6 +42,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.avinabadalal.textstories.R
 import com.avinabadalal.textstories.ui.ai.AiChatSheet
 import com.avinabadalal.textstories.ui.ai.AiEntryBar
+import com.avinabadalal.textstories.ui.export.ExportVideoButton
 import com.avinabadalal.textstories.ui.player.ScriptPlayer
 import com.avinabadalal.textstories.ui.share.ShareDialog
 import kotlinx.coroutines.launch
@@ -135,7 +139,10 @@ fun EditorScreen(
                             onMove = { id, after -> showError(viewModel.moveScene(id, after)) },
                             modifier = Modifier.weight(1f),
                         )
-                        2 -> ScriptPlayer(script = history.present, modifier = Modifier.weight(1f))
+                        2 -> Column(Modifier.weight(1f)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { ExportVideoButton(history.present) }
+                            ScriptPlayer(script = history.present, modifier = Modifier.weight(1f))
+                        }
                     }
                 }
             }

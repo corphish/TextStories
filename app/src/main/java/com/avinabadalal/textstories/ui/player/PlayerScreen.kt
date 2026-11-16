@@ -18,6 +18,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.avinabadalal.textstories.R
+import com.avinabadalal.textstories.ui.export.ExportVideoButton
 
 /** Read-only player for the script with [scriptId]. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -34,6 +35,7 @@ fun PlayerScreen(
                 title = {
                     Text(script?.storyName?.ifBlank { null } ?: script?.name.orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 },
+                actions = { script?.let { ExportVideoButton(it) } },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))

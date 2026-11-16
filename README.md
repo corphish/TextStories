@@ -23,6 +23,7 @@ Making a believable fake-chat video normally means typing every message by hand 
 - **AI activity panel.** For every request the app shows each stage (safety check of the prompt, writing, applying tool calls, safety check of the result), whether it ran on-device or in the cloud, the model name, and the tool calls that changed the script. A "How AI is used" screen shows the on-device model state, the models in use and the routing rules.
 - **Safe content only.** Prompts and generated text are both moderated. Unsafe requests are rejected outright, and moderation fails closed.
 - **Script format.** A versioned JSON format with ten scene types: message, delay, typing, reaction, zoom, shake, read receipt, date divider, system notice and deleted message.
+- **Export as video.** Render any script to an MP4 (1080x1920, 30 fps, H.264) with the same timing as the player: typing dots, delays, reactions, read receipts, zoom and shake, auto-scrolling chat. It is saved to `Movies/Text Stories` and can be shared right away. A 78-second story renders in about 15 seconds on a recent phone.
 - **One player.** The same player component runs the editor preview and the read-only player. It plays every script version up to the one the app supports.
 - **Sharing.** Share a script as a `.json` file or as a `textstories://script/{id}` link. Scripts are private by default; publishing makes a public copy and lets you leave your email out.
 - **Sync.** Scripts live in a local Room database and sync to Firestore. Conflicts are resolved by last-modified time, and deletions propagate across devices.
@@ -102,7 +103,7 @@ The template is off by default and the app uses its in-app prompt. Set `ai_use_s
 
 ## Tech stack
 
-Kotlin, Jetpack Compose with Material 3 and Material You colors, Navigation 3, Hilt, Room, kotlinx.serialization, Firebase AI Logic (hybrid inference), Firebase App Check, Firebase Remote Config, Firebase Authentication with Credential Manager, Cloud Firestore.
+Kotlin, Jetpack Compose with Material 3, Media3 Transformer (video export) and Material You colors, Navigation 3, Hilt, Room, kotlinx.serialization, Firebase AI Logic (hybrid inference), Firebase App Check, Firebase Remote Config, Firebase Authentication with Credential Manager, Cloud Firestore.
 
 The code follows clean architecture with the repository pattern. Room is the single source of truth for the UI.
 

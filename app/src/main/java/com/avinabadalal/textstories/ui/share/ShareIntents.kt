@@ -2,6 +2,7 @@ package com.avinabadalal.textstories.ui.share
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import androidx.core.content.FileProvider
 import com.avinabadalal.textstories.R
 import com.avinabadalal.textstories.domain.script.Script
@@ -29,6 +30,16 @@ fun shareScriptLink(context: Context, link: String, scriptName: String) {
     val send = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
         putExtra(Intent.EXTRA_TEXT, context.getString(R.string.share_link_message, scriptName, link))
+    }
+    context.startActivity(Intent.createChooser(send, null))
+}
+
+/** Opens the system share sheet with the saved video at [uri]. */
+fun shareVideo(context: Context, uri: Uri) {
+    val send = Intent(Intent.ACTION_SEND).apply {
+        type = "video/mp4"
+        putExtra(Intent.EXTRA_STREAM, uri)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
     context.startActivity(Intent.createChooser(send, null))
 }
