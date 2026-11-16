@@ -3,96 +3,156 @@ package com.avinabadalal.textstories.data.ai
 import com.avinabadalal.textstories.domain.ai.ToolCall
 import com.avinabadalal.textstories.domain.ai.ToolNames
 import com.google.firebase.ai.type.FunctionDeclaration
+import com.google.firebase.ai.type.JsonSchema
 import com.google.firebase.ai.type.Schema
+import com.google.firebase.ai.type.TemplateFunctionDeclaration
+import com.google.firebase.ai.type.TemplateTool
 import com.google.firebase.ai.type.Tool
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
-/** How the script tools are described to models: as function declarations, and as a JSON schema for models without tool support. */
+/**
+ * How the script tools are described to models: as function declarations for inline cloud models, as template
+ * function declarations for server prompt templates, and as a JSON schema for models without tool support.
+ */
 internal object ToolSpecs {
+
+    /** The type of one tool argument. */
+    private sealed interface Field {
+        val description: String
+
+        data class Text(override val description: String) : Field
+        data class Whole(override val description: String) : Field
+        data class Flag(override val description: String) : Field
+        data class Choice(override val description: String, val values: List<String>) : Field
+        data class TextList(override val description: String) : Field
+
+        fun toSchema(): Schema = when (this) {
+            is Text -> Schema.string(description)
+            is Whole -> Schema.integer(description)
+            is Flag -> Schema.boolean(description)
+            is Choice -> Schema.enumeration(values, description)
+            is TextList -> Schema.array(Schema.string(), description)
+        }
+
+        fun toJsonSchema(): JsonSchema<*> = when (this) {
+            is Text -> JsonSchema.string(description)
+            is Whole -> JsonSchema.integer(description)
+            is Flag -> JsonSchema.boolean(description)
+            is Choice -> JsonSchema.enumeration(values, description)
+            is TextList -> JsonSchema.array(JsonSchema.string(), description)
+        }
+    }
+
+    private class ToolSpec(
+        val name: String,
+        val description: String,
+        val parameters: Map<String, Field>,
+        val optional: List<String> = emptyList(),
+    )
 
     private val sceneTypes = listOf(
         "message", "delay", "typing", "reaction", "zoom", "shake",
         "readReceipt", "dateDivider", "systemNotice", "deleteMessage",
     )
 
-    private val sceneFieldSchemas: Map<String, Schema> = mapOf(
-        "sender" to Schema.string("Who sends it: 'me' or a participant name (message, typing, reaction)"),
-        "text" to Schema.string("The text (message, systemNotice)"),
-        "timeSent" to Schema.string("Time shown on a message as HH:mm (message)"),
-        "durationMs" to Schema.integer("Duration in milliseconds (delay, typing, zoom, shake)"),
-        "targetMessageId" to Schema.string("Id of an earlier message scene (reaction, zoom, shake, readReceipt, deleteMessage)"),
-        "emoji" to Schema.string("The reaction emoji (reaction)"),
-        "label" to Schema.string("The divider text such as 'Today' (dateDivider)"),
+    private val sceneFields: Map<String, Field> = mapOf(
+        "sender" to Field.Text("Who sends it: 'me' or a participant name (message, typing, reaction)"),
+        "text" to Field.Text("The text (message, systemNotice)"),
+        "timeSent" to Field.Text("Time shown on a message as HH:mm (message)"),
+        "durationMs" to Field.Whole("Duration in milliseconds (delay, typing, zoom, shake)"),
+        "targetMessageId" to Field.Text("Id of an earlier message scene (reaction, zoom, shake, readReceipt, deleteMessage)"),
+        "emoji" to Field.Text("The reaction emoji (reaction)"),
+        "label" to Field.Text("The divider text such as 'Today' (dateDivider)"),
     )
 
-    private val propertySchemas: Map<String, Schema> = mapOf(
-        "name" to Schema.string("Chat name, the contact or group name"),
-        "isGroupChat" to Schema.boolean("True for a group chat"),
-        "theme" to Schema.enumeration(listOf("light", "dark"), "Chat appearance"),
-        "ourChatBubbleForegroundColor" to Schema.string("Text color of our bubbles as #RRGGBB"),
-        "ourChatBubbleBackgroundColor" to Schema.string("Color of our bubbles as #RRGGBB"),
-        "theirChatBubbleForegroundColor" to Schema.string("Text color of their bubbles as #RRGGBB"),
-        "theirChatBubbleBackgroundColor" to Schema.string("Color of their bubbles as #RRGGBB"),
-        "participants" to Schema.array(Schema.string(), "Names of the people in the chat, excluding 'me'; replaces the whole list"),
-        "storyName" to Schema.string("Name of the story"),
-        "fontSize" to Schema.integer("Message font size in sp, 8 to 48"),
+    private val propertyFields: Map<String, Field> = mapOf(
+        "name" to Field.Text("Chat name, the contact or group name"),
+        "isGroupChat" to Field.Flag("True for a group chat"),
+        "theme" to Field.Choice("Chat appearance", listOf("light", "dark")),
+        "ourChatBubbleForegroundColor" to Field.Text("Text color of our bubbles as #RRGGBB"),
+        "ourChatBubbleBackgroundColor" to Field.Text("Color of our bubbles as #RRGGBB"),
+        "theirChatBubbleForegroundColor" to Field.Text("Text color of their bubbles as #RRGGBB"),
+        "theirChatBubbleBackgroundColor" to Field.Text("Color of their bubbles as #RRGGBB"),
+        "participants" to Field.TextList("Names of the people in the chat, excluding 'me'; replaces the whole list"),
+        "storyName" to Field.Text("Name of the story"),
+        "fontSize" to Field.Whole("Message font size in sp, 8 to 48"),
     )
 
-    private val idSchema = Schema.string("Id of the scene")
-    private val afterSchema = Schema.string("Id of the scene to insert or move after; omit to add at the end (or move to the start)")
+    private val idField = Field.Text("Id of the scene")
+    private val afterField = Field.Text("Id of the scene to insert or move after; omit to add at the end (or move to the start)")
 
-    /** The tools as function declarations for cloud models. */
+    private val specs = listOf(
+        ToolSpec(
+            ToolNames.UPDATE_PROPERTIES,
+            "Change chat properties. Only pass the properties that change.",
+            propertyFields,
+            propertyFields.keys.toList(),
+        ),
+        ToolSpec(
+            ToolNames.ADD_SCENE,
+            "Add a scene. Choose a short unique id (m1, m2, ...) for every scene so later scenes can target it.",
+            mapOf("type" to Field.Choice("Scene type", sceneTypes), "id" to idField, "afterSceneId" to afterField) + sceneFields,
+            listOf("id", "afterSceneId") + sceneFields.keys,
+        ),
+        ToolSpec(
+            ToolNames.UPDATE_SCENE,
+            "Change fields of an existing scene. Only pass the fields that change.",
+            mapOf("sceneId" to idField) + sceneFields,
+            sceneFields.keys.toList(),
+        ),
+        ToolSpec(ToolNames.REMOVE_SCENE, "Remove a scene together with the scenes that target it.", mapOf("sceneId" to idField)),
+        ToolSpec(
+            ToolNames.MOVE_SCENE,
+            "Move a scene to just after another scene.",
+            mapOf("sceneId" to idField, "afterSceneId" to afterField),
+            listOf("afterSceneId"),
+        ),
+    )
+
+    /** The tools as function declarations for inline cloud models. */
     val tools: List<Tool> = listOf(
         Tool.functionDeclarations(
-            listOf(
+            specs.map { spec ->
                 FunctionDeclaration(
-                    name = ToolNames.UPDATE_PROPERTIES,
-                    description = "Change chat properties. Only pass the properties that change.",
-                    parameters = propertySchemas,
-                    optionalParameters = propertySchemas.keys.toList(),
-                ),
-                FunctionDeclaration(
-                    name = ToolNames.ADD_SCENE,
-                    description = "Add a scene. Choose a short unique id (m1, m2, ...) for every scene so later scenes can target it.",
-                    parameters = mapOf(
-                        "type" to Schema.enumeration(sceneTypes, "Scene type"),
-                        "id" to idSchema,
-                        "afterSceneId" to afterSchema,
-                    ) + sceneFieldSchemas,
-                    optionalParameters = listOf("id", "afterSceneId") + sceneFieldSchemas.keys,
-                ),
-                FunctionDeclaration(
-                    name = ToolNames.UPDATE_SCENE,
-                    description = "Change fields of an existing scene. Only pass the fields that change.",
-                    parameters = mapOf("sceneId" to idSchema) + sceneFieldSchemas,
-                    optionalParameters = sceneFieldSchemas.keys.toList(),
-                ),
-                FunctionDeclaration(
-                    name = ToolNames.REMOVE_SCENE,
-                    description = "Remove a scene together with the scenes that target it.",
-                    parameters = mapOf("sceneId" to idSchema),
-                ),
-                FunctionDeclaration(
-                    name = ToolNames.MOVE_SCENE,
-                    description = "Move a scene to just after another scene.",
-                    parameters = mapOf("sceneId" to idSchema, "afterSceneId" to afterSchema),
-                    optionalParameters = listOf("afterSceneId"),
-                ),
-            ),
+                    name = spec.name,
+                    description = spec.description,
+                    parameters = spec.parameters.mapValues { it.value.toSchema() },
+                    optionalParameters = spec.optional,
+                )
+            },
+        ),
+    )
+
+    /**
+     * The tool schemas for server prompt templates. The template must list the same tool names; these
+     * client-side schemas override any schema in the template.
+     */
+    val templateTools: List<TemplateTool> = listOf(
+        TemplateTool.functionDeclarations(
+            specs.map { spec ->
+                TemplateFunctionDeclaration(
+                    name = spec.name,
+                    inputSchema = JsonSchema.obj(
+                        spec.parameters.mapValues { it.value.toJsonSchema() },
+                        spec.optional,
+                        spec.description,
+                    ),
+                )
+            },
         ),
     )
 
     private val callFields: Map<String, Schema> = buildMap {
         put("tool", Schema.enumeration(ToolNames.all, "The tool to run"))
         put("type", Schema.enumeration(sceneTypes, "Scene type (add_scene)"))
-        put("id", idSchema)
-        put("sceneId", idSchema)
-        put("afterSceneId", afterSchema)
-        putAll(sceneFieldSchemas)
-        putAll(propertySchemas)
+        put("id", idField.toSchema())
+        put("sceneId", idField.toSchema())
+        put("afterSceneId", afterField.toSchema())
+        sceneFields.forEach { (name, field) -> put(name, field.toSchema()) }
+        propertyFields.forEach { (name, field) -> put(name, field.toSchema()) }
     }
 
     /** A schema for `{ "calls": [ { "tool": ..., ...arguments } ] }`, used by models that cannot call functions. */
@@ -107,13 +167,11 @@ internal object ToolSpecs {
 
     /** Reads the tool calls out of a response that follows [callsSchema]. */
     fun parseCalls(responseJson: JsonObject): List<ToolCall> =
-        (responseJson["calls"] as? JsonArray).orEmpty().map { element ->
+        (responseJson["calls"] as? JsonArray ?: JsonArray(emptyList())).map { element ->
             val call = element.jsonObject
             ToolCall(
                 name = call.getValue("tool").jsonPrimitive.content,
                 args = JsonObject(call.filterKeys { it != "tool" }),
             )
         }
-
-    private fun JsonArray?.orEmpty(): JsonArray = this ?: JsonArray(emptyList())
 }

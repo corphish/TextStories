@@ -4,6 +4,7 @@ import com.google.firebase.Firebase
 import com.google.firebase.ai.GenerativeModel
 import com.google.firebase.ai.InferenceMode
 import com.google.firebase.ai.OnDeviceConfig
+import com.google.firebase.ai.TemplateGenerativeModel
 import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.GenerativeBackend
 import com.google.firebase.ai.type.PublicPreviewAPI
@@ -29,6 +30,9 @@ class AiModels @Inject constructor() {
         systemInstruction = content { text(systemInstruction) },
         onDeviceConfig = OnDeviceConfig(mode = InferenceMode.ONLY_IN_CLOUD),
     )
+
+    /** A cloud-only model that runs server prompt templates, with the script tools declared in the app. */
+    fun templateWithTools(): TemplateGenerativeModel = ai.templateGenerativeModel(tools = ToolSpecs.templateTools)
 
     /**
      * A model that answers with JSON matching [schema], running in the given inference [mode].
