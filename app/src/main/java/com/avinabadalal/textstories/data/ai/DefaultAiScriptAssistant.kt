@@ -1,5 +1,6 @@
 package com.avinabadalal.textstories.data.ai
 
+import android.util.Log
 import com.avinabadalal.textstories.domain.ai.AiOutcome
 import com.avinabadalal.textstories.domain.ai.AiRequestContext
 import com.avinabadalal.textstories.domain.ai.AiRunInfo
@@ -142,6 +143,7 @@ class DefaultAiScriptAssistant @Inject constructor(
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (failure: Exception) {
+            Log.w(TAG, "Moderation could not be completed", failure)
             onProgress(AiStep(stepId, kind, AiStepStatus.FAILED, detail = "Could not be checked"))
             onFailure(AiOutcome.Failed("Could not check the content for safety. Try again."))
         }
@@ -180,6 +182,7 @@ class DefaultAiScriptAssistant @Inject constructor(
     }
 
     private companion object {
+        const val TAG = "AiAssistant"
         const val MAX_PROMPT_LENGTH = 1_000
     }
 }

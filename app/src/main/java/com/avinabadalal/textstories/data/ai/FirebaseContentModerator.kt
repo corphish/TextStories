@@ -47,11 +47,13 @@ class FirebaseContentModerator @Inject constructor(
         if (text.isBlank()) return ModerationResult(ModerationVerdict.Safe, run = null)
         val prompt = "Review the following text.\n<<<\n$text\n>>>"
         val response = try {
-            try {
-                model.generateContent(prompt)
-            } catch (failure: Exception) {
-                // The on-device safety policy can refuse a text before it is judged; the cloud model decides then.
-                if (failure.isOnDevicePolicyBlock()) cloudModel.generateContent(prompt) else throw failure
+            retryOnOverload {
+                try {
+                    model.generateContent(prompt)
+                } catch (failure: Exception) {
+                    // The on-device safety policy can refuse a text before it is judged; the cloud model decides then.
+                    if (failure.isOnDevicePolicyBlock()) cloudModel.generateContent(prompt) else throw failure
+                }
             }
         } catch (_: PromptBlockedException) {
             return ModerationResult(ModerationVerdict.Unsafe("The text was blocked by the safety filter"), run = null)

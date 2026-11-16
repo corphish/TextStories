@@ -110,8 +110,9 @@ class CloudToolBackend @Inject constructor(
         toolbox: ScriptToolbox,
         context: AiRequestContext,
         viaServerTemplate: Boolean,
-        send: suspend (Content) -> GenerateContentResponse,
+        rawSend: suspend (Content) -> GenerateContentResponse,
     ): AiRunInfo {
+        val send: suspend (Content) -> GenerateContentResponse = { message -> retryOnOverload { rawSend(message) } }
         var response = send(content("user") { text(AiPrompts.userTurn(prompt, toolbox.script)) })
         val runInfo = response.toRunInfo(onDeviceModelManager, aiSettings.current().cloudModel, viaServerTemplate)
         repeat(MAX_ROUNDS) {
