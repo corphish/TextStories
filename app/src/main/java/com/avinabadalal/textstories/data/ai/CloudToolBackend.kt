@@ -1,5 +1,6 @@
 package com.avinabadalal.textstories.data.ai
 
+import android.os.SystemClock
 import android.util.Log
 import com.avinabadalal.textstories.domain.ai.AiRunInfo
 import com.avinabadalal.textstories.domain.ai.AiRuntime
@@ -16,6 +17,8 @@ import com.google.firebase.ai.type.content
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -43,21 +46,42 @@ class CloudToolBackend @Inject constructor(
 
     override suspend fun isAvailable(): Boolean = true
 
+    /** Elapsed-realtime millis until which the server prompt template is skipped after it failed. */
+    @Volatile
+    private var templateSkippedUntil = 0L
+
     override suspend fun run(prompt: String, toolbox: ScriptToolbox): AiRunInfo {
+        val settings = aiSettings.current()
+        if (!settings.useServerTemplate || SystemClock.elapsedRealtime() < templateSkippedUntil) {
+            return converse(prompt, toolbox, viaServerTemplate = false, inlineModel.startChat()::sendMessage)
+        }
         return try {
-            val chat = templateModel.startChat(aiSettings.current().cloudTemplateId, emptyMap())
-            converse(prompt, toolbox, viaServerTemplate = true, chat::sendMessage)
+            withTimeout(TEMPLATE_TIMEOUT_MS) {
+                val chat = templateModel.startChat(settings.cloudTemplateId, emptyMap())
+                converse(prompt, toolbox, viaServerTemplate = true, chat::sendMessage)
+            }
         } catch (cancellation: CancellationException) {
-            throw cancellation
+            // A timeout is a cancellation of the inner block only; real cancellation of the caller is rethrown.
+            if (cancellation !is TimeoutCancellationException) throw cancellation
+            fallBack(prompt, toolbox, cancellation)
         } catch (blocked: PromptBlockedException) {
             throw blocked
         } catch (stopped: ResponseStoppedException) {
             throw stopped
         } catch (failure: Exception) {
-            if (toolbox.appliedCalls > 0) throw failure
-            Log.w(TAG, "Server prompt template unavailable, using the in-app prompt", failure)
-            converse(prompt, toolbox, viaServerTemplate = false, inlineModel.startChat()::sendMessage)
+            fallBack(prompt, toolbox, failure)
         }
+    }
+
+    /**
+     * Uses the in-app prompt after the server prompt template failed or timed out, and skips the template for a
+     * while so that following requests do not wait for it again.
+     */
+    private suspend fun fallBack(prompt: String, toolbox: ScriptToolbox, failure: Exception): AiRunInfo {
+        if (toolbox.appliedCalls > 0) throw failure
+        Log.w(TAG, "Server prompt template unavailable, using the in-app prompt", failure)
+        templateSkippedUntil = SystemClock.elapsedRealtime() + TEMPLATE_RETRY_DELAY_MS
+        return converse(prompt, toolbox, viaServerTemplate = false, inlineModel.startChat()::sendMessage)
     }
 
     private suspend fun converse(
@@ -93,5 +117,7 @@ class CloudToolBackend @Inject constructor(
     private companion object {
         const val TAG = "CloudToolBackend"
         const val MAX_ROUNDS = 3
+        const val TEMPLATE_TIMEOUT_MS = 45_000L
+        const val TEMPLATE_RETRY_DELAY_MS = 10 * 60 * 1000L
     }
 }

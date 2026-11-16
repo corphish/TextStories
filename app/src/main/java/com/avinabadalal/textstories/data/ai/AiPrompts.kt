@@ -25,4 +25,27 @@ Rules:
         $prompt
         </request>
     """.trimIndent()
+
+    /**
+     * A shorter user turn for the on-device model, whose input is limited to about 4000 tokens: only the facts it
+     * needs (participants and the newest scenes, one JSON object per line) instead of the whole script.
+     */
+    fun compactUserTurn(prompt: String, script: Script): String {
+        val recentScenes = script.scenes.takeLast(ON_DEVICE_MAX_SCENES)
+        val sceneLines = recentScenes.joinToString("\n") { ScriptCodec.sceneToJson(it).toString() }
+        return """
+            <script>
+            name: ${script.name}
+            groupChat: ${script.isGroupChat}
+            participants: ${script.participants.joinToString()}
+            scenes (newest ${recentScenes.size} of ${script.scenes.size}):
+            $sceneLines
+            </script>
+            <request>
+            $prompt
+            </request>
+        """.trimIndent()
+    }
+
+    private const val ON_DEVICE_MAX_SCENES = 30
 }

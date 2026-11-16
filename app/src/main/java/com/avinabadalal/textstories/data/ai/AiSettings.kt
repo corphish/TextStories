@@ -21,6 +21,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  * @property cloudModel cloud model that writes and edits scripts.
  * @property cloudLiteModel lighter cloud model used for moderation and as the cloud side of hybrid calls.
  * @property cloudTemplateId id of the server prompt template for [cloudModel].
+ * @property useServerTemplate false to skip the server prompt template and always use the in-app prompt.
  * @property shortEditMaxLength longest prompt, in characters, that counts as a short edit to try on-device first.
  */
 data class AiSettingsValues(
@@ -28,6 +29,7 @@ data class AiSettingsValues(
     val cloudModel: String,
     val cloudLiteModel: String,
     val cloudTemplateId: String,
+    val useServerTemplate: Boolean,
     val shortEditMaxLength: Int,
 )
 
@@ -47,6 +49,7 @@ class AiSettings @Inject constructor(
                 KEY_CLOUD_MODEL to "gemini-3.8-flash",
                 KEY_CLOUD_LITE_MODEL to "gemini-3.5-flash-lite",
                 KEY_TEMPLATE_ID to "textstories-script-edit",
+                KEY_USE_TEMPLATE to true,
                 KEY_SHORT_EDIT_MAX_LENGTH to 200L,
             ),
         )
@@ -78,6 +81,7 @@ class AiSettings @Inject constructor(
         cloudModel = remoteConfig.getString(KEY_CLOUD_MODEL),
         cloudLiteModel = remoteConfig.getString(KEY_CLOUD_LITE_MODEL),
         cloudTemplateId = remoteConfig.getString(KEY_TEMPLATE_ID),
+        useServerTemplate = remoteConfig.getBoolean(KEY_USE_TEMPLATE),
         shortEditMaxLength = remoteConfig.getLong(KEY_SHORT_EDIT_MAX_LENGTH).toInt(),
     )
 
@@ -89,6 +93,7 @@ class AiSettings @Inject constructor(
         const val KEY_CLOUD_MODEL = "ai_cloud_model"
         const val KEY_CLOUD_LITE_MODEL = "ai_cloud_lite_model"
         const val KEY_TEMPLATE_ID = "ai_cloud_template_id"
+        const val KEY_USE_TEMPLATE = "ai_use_server_template"
         const val KEY_SHORT_EDIT_MAX_LENGTH = "ai_short_edit_max_length"
     }
 }
