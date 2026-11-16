@@ -19,5 +19,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "TextStories"
+rootProject.name = "Text Stories"
 include(":app")
