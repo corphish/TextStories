@@ -9,9 +9,11 @@ import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.GenerativeBackend
 import com.google.firebase.ai.type.PublicPreviewAPI
 import com.google.firebase.ai.type.Schema
+import com.google.firebase.ai.type.ThinkingLevel
 import com.google.firebase.ai.type.Tool
 import com.google.firebase.ai.type.content
 import com.google.firebase.ai.type.generationConfig
+import com.google.firebase.ai.type.thinkingConfig
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -27,7 +29,11 @@ class AiModels @Inject constructor(
     /** A cloud-only model that can call [tools]; on-device models cannot use tools. */
     fun cloudWithTools(systemInstruction: String, tools: List<Tool>): GenerativeModel = ai.generativeModel(
         modelName = aiSettings.current().cloudModel,
-        generationConfig = generationConfig { temperature = CREATIVE_TEMPERATURE },
+        generationConfig = generationConfig {
+            temperature = CREATIVE_TEMPERATURE
+            // Scripts do not need deep reasoning; a low level keeps the request well inside the server deadline.
+            thinkingConfig = thinkingConfig { thinkingLevel = ThinkingLevel.LOW }
+        },
         tools = tools,
         systemInstruction = content { text(systemInstruction) },
         onDeviceConfig = OnDeviceConfig(mode = InferenceMode.ONLY_IN_CLOUD),

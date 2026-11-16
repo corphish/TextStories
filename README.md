@@ -70,6 +70,8 @@ In the Firebase console create a template with the ID `textstories-script-edit` 
 model: gemini-3.8-flash
 config:
   temperature: 0.9
+  thinkingConfig:
+    thinkingLevel: low
 tools:
   - name: update_properties
   - name: add_scene
