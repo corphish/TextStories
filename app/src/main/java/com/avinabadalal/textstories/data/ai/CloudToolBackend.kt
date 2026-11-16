@@ -32,8 +32,9 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 
 /**
- * Cloud model that edits the script through function calling. When a tool call fails, the error is handed back
- * to the model so that it can correct the call, for a few rounds.
+ * Cloud model that edits the script through function calling. The result of every tool call, or its error, is handed
+ * back to the model, which can then correct a call or continue with further ones, for a few rounds. The turn ends
+ * when the model stops calling tools.
  *
  * The model may also ask the user a question through the `ask_user` tool; that ends the turn and the answer comes
  * as the next user message. The conversation so far is replayed as chat history on every turn, together with the
@@ -126,7 +127,11 @@ class CloudToolBackend @Inject constructor(
                 return runInfo
             }
             val (askCalls, editCalls) = calls.partition { it.name == ToolNames.ASK_USER }
-            val results = editCalls.map { call -> call.name to toolbox.execute(ToolCall(call.name, JsonObject(call.args))) }
+            val results = editCalls.map { call ->
+                val result = toolbox.execute(ToolCall(call.name, JsonObject(call.args)))
+                result.exceptionOrNull()?.let { Log.w(TAG, "Tool call ${call.name} ${call.args} failed: ${it.message}") }
+                call.name to result
+            }
             if (context.allowQuestions) {
                 askCalls.firstNotNullOfOrNull { it.toQuestion() }?.let { question ->
                     // Asking ends the turn: no function response is sent, the answer is the next user message.
@@ -134,7 +139,9 @@ class CloudToolBackend @Inject constructor(
                     return runInfo
                 }
             }
-            if (results.all { it.second.isSuccess }) return runInfo
+            // Nothing to answer when only unsupported calls came in; otherwise every result goes back to the model, which
+            // may continue with more calls (for example, add the messages after it set the participants).
+            if (results.isEmpty()) return runInfo
             response = send(
                 content(role = "user") {
                     results.forEach { (name, result) ->
@@ -162,7 +169,7 @@ class CloudToolBackend @Inject constructor(
 
     private companion object {
         const val TAG = "CloudToolBackend"
-        const val MAX_ROUNDS = 3
+        const val MAX_ROUNDS = 6
         const val MAX_OPTIONS = 4
         const val TEMPLATE_TIMEOUT_MS = 45_000L
         const val TEMPLATE_RETRY_DELAY_MS = 10 * 60 * 1000L

@@ -7,6 +7,7 @@ import com.avinabadalal.textstories.domain.ai.AiOutcome
 import com.avinabadalal.textstories.domain.ai.AiRequestContext
 import com.avinabadalal.textstories.domain.ai.AiScriptAssistant
 import com.avinabadalal.textstories.domain.ai.AiStep
+import com.avinabadalal.textstories.domain.ai.summarizeChanges
 import com.avinabadalal.textstories.domain.ai.withStep
 import com.avinabadalal.textstories.domain.script.Scene
 import com.avinabadalal.textstories.domain.script.Script
@@ -120,8 +121,8 @@ class EditorViewModel @Inject constructor(
             // The user may have edited while the AI worked; its result is only applied if the script is unchanged.
             val isStale = mutableState.value.history?.present != history.present
             val reply = when {
-                outcome is AiOutcome.Rejected -> AiChatMessage(nextMessageId++, false, "Not allowed: ${outcome.reason}", AiChatKind.ERROR, inContext = false)
-                outcome is AiOutcome.Failed -> AiChatMessage(nextMessageId++, false, outcome.message, AiChatKind.ERROR, inContext = false)
+                outcome is AiOutcome.Rejected -> AiChatMessage(nextMessageId++, false, "Not allowed: ${outcome.reason}", AiChatKind.ERROR, run = outcome.run, inContext = false)
+                outcome is AiOutcome.Failed -> AiChatMessage(nextMessageId++, false, outcome.message, AiChatKind.ERROR, run = outcome.run, inContext = false)
                 isStale -> AiChatMessage(
                     nextMessageId++, false, "The script changed while the AI was working, so its result was dropped.",
                     AiChatKind.ERROR, inContext = false,
@@ -129,8 +130,8 @@ class EditorViewModel @Inject constructor(
                 outcome is AiOutcome.Edited -> {
                     edit { Result.success(outcome.script) }
                     AiChatMessage(
-                        nextMessageId++, false, if (outcome.usedOnDevice) "Done on this device" else "Done",
-                        AiChatKind.CHANGES, details = outcome.summaries,
+                        nextMessageId++, false, summarizeChanges(history.present, outcome.script),
+                        AiChatKind.CHANGES, details = outcome.summaries, run = outcome.run,
                     )
                 }
                 outcome is AiOutcome.Question -> {
@@ -138,6 +139,7 @@ class EditorViewModel @Inject constructor(
                     AiChatMessage(
                         nextMessageId++, false, outcome.question.text, AiChatKind.QUESTION,
                         options = outcome.question.options, details = outcome.summaries,
+                        note = outcome.script?.let { summarizeChanges(history.present, it) }, run = outcome.run,
                     )
                 }
                 else -> error("Unhandled outcome $outcome")

@@ -55,12 +55,14 @@ class DefaultAiScriptAssistant @Inject constructor(
         if (!aiSettings.current().isEnabled) return AiOutcome.Failed("AI features are switched off right now")
 
         val promptCheck = moderate(AiStepKind.CHECK_REQUEST, "check_request", request, onProgress) { return it }
-        if (promptCheck is ModerationVerdict.Unsafe) return AiOutcome.Rejected(promptCheck.reason)
+        (promptCheck.verdict as? ModerationVerdict.Unsafe)?.let { return AiOutcome.Rejected(it.reason, promptCheck.run) }
 
         var lastFailure: String? = null
+        var lastRun: AiRunInfo? = null
         for ((index, backend) in backendOrder(request, script, context).withIndex()) {
             val stepId = "generate_$index"
             val planned = backend.plannedRun
+            lastRun = planned
             if (!backend.isAvailable()) {
                 onProgress(AiStep(stepId, AiStepKind.GENERATE, AiStepStatus.SKIPPED, planned, "Not available on this device"))
                 continue
@@ -73,10 +75,10 @@ class DefaultAiScriptAssistant @Inject constructor(
                 throw cancellation
             } catch (_: PromptBlockedException) {
                 onProgress(AiStep(stepId, AiStepKind.GENERATE, AiStepStatus.FAILED, planned, "Blocked by the safety filter"))
-                return AiOutcome.Rejected("The request was blocked by the safety filter")
+                return AiOutcome.Rejected("The request was blocked by the safety filter", planned)
             } catch (_: ResponseStoppedException) {
                 onProgress(AiStep(stepId, AiStepKind.GENERATE, AiStepStatus.FAILED, planned, "Blocked by the safety filter"))
-                return AiOutcome.Rejected("The response was blocked by the safety filter")
+                return AiOutcome.Rejected("The response was blocked by the safety filter", planned)
             } catch (failure: Exception) {
                 lastFailure = failure.toUserMessage()
                 onProgress(AiStep(stepId, AiStepKind.GENERATE, AiStepStatus.FAILED, planned, lastFailure))
@@ -88,6 +90,7 @@ class DefaultAiScriptAssistant @Inject constructor(
                 onProgress(AiStep(stepId, AiStepKind.GENERATE, AiStepStatus.FAILED, actual, lastFailure))
                 continue
             }
+            lastRun = actual
             onProgress(AiStep(stepId, AiStepKind.GENERATE, AiStepStatus.DONE, actual))
             if (toolbox.appliedCalls > 0) {
                 onProgress(
@@ -98,8 +101,8 @@ class DefaultAiScriptAssistant @Inject constructor(
             // The question is model output shown to the user, so it is checked like the generated story text.
             val toCheck = listOfNotNull(generatedText(script, toolbox.script), question?.text, question?.options?.joinToString("\n"))
             val resultCheck = moderate(AiStepKind.CHECK_RESULT, "check_result", toCheck.joinToString("\n"), onProgress) { return it }
-            if (resultCheck is ModerationVerdict.Unsafe) {
-                return AiOutcome.Rejected("The generated story was not allowed: ${resultCheck.reason}")
+            (resultCheck.verdict as? ModerationVerdict.Unsafe)?.let {
+                return AiOutcome.Rejected("The generated story was not allowed: ${it.reason}", resultCheck.run ?: actual)
             }
             val usedOnDevice = backend === onDeviceBackend
             return if (question != null) {
@@ -108,12 +111,13 @@ class DefaultAiScriptAssistant @Inject constructor(
                     script = toolbox.script.takeIf { toolbox.appliedCalls > 0 },
                     usedOnDevice = usedOnDevice,
                     summaries = toolbox.appliedSummaries,
+                    run = actual,
                 )
             } else {
-                AiOutcome.Edited(toolbox.script, usedOnDevice, toolbox.appliedSummaries)
+                AiOutcome.Edited(toolbox.script, usedOnDevice, toolbox.appliedSummaries, actual)
             }
         }
-        return AiOutcome.Failed(lastFailure ?: "No AI model is available right now")
+        return AiOutcome.Failed(lastFailure ?: "No AI model is available right now", lastRun)
     }
 
     /**
@@ -136,7 +140,7 @@ class DefaultAiScriptAssistant @Inject constructor(
         text: String,
         onProgress: (AiStep) -> Unit,
         onFailure: (AiOutcome) -> Nothing,
-    ): ModerationVerdict {
+    ): ModerationResult {
         onProgress(AiStep(stepId, kind, AiStepStatus.RUNNING))
         val result: ModerationResult = try {
             moderator.moderate(text)
@@ -157,7 +161,7 @@ class DefaultAiScriptAssistant @Inject constructor(
                 unsafe?.reason ?: "Safe",
             ),
         )
-        return result.verdict
+        return result
     }
 
     /** All text of [after] that is new or changed compared to [before]. */

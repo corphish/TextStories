@@ -9,8 +9,15 @@ sealed interface AiOutcome {
      *
      * @property script the changed script.
      * @property usedOnDevice true if the on-device model did the work, false if the cloud model did.
+     * @property summaries one plain-words line per tool call that changed the script.
+     * @property run the model that answered.
      */
-    data class Edited(val script: Script, val usedOnDevice: Boolean, val summaries: List<String> = emptyList()) : AiOutcome
+    data class Edited(
+        val script: Script,
+        val usedOnDevice: Boolean,
+        val summaries: List<String> = emptyList(),
+        val run: AiRunInfo? = null,
+    ) : AiOutcome
 
     /**
      * The model needs an answer from the user before it can go on.
@@ -18,19 +25,21 @@ sealed interface AiOutcome {
      * @property question what to ask the user.
      * @property script changes the model already made before asking, or null if it made none.
      * @property summaries plain-words list of those changes.
+     * @property run the model that answered.
      */
     data class Question(
         val question: AiQuestion,
         val script: Script?,
         val usedOnDevice: Boolean,
         val summaries: List<String> = emptyList(),
+        val run: AiRunInfo? = null,
     ) : AiOutcome
 
     /** The request or the generated content is not allowed, so nothing was changed. */
-    data class Rejected(val reason: String) : AiOutcome
+    data class Rejected(val reason: String, val run: AiRunInfo? = null) : AiOutcome
 
     /** The request could not be carried out; [message] says why. */
-    data class Failed(val message: String) : AiOutcome
+    data class Failed(val message: String, val run: AiRunInfo? = null) : AiOutcome
 }
 
 /**

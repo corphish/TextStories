@@ -125,4 +125,6 @@
     <string name="ai_open_chat">Chat</string>
     <string name="ai_chat_empty">Describe a story or a change. The AI remembers this conversation, so you can follow up with things like "make that funnier". It may ask you a question when it needs more detail.</string>
     <string name="ai_chat_input_hint">Message the AI…</string>
+    <string name="ai_show_details">Show details</string>
+    <string name="ai_hide_details">Hide details</string>
 </resources>

@@ -19,7 +19,7 @@ Making a believable fake-chat video normally means typing every message by hand 
 ## Features
 
 - **Generate with AI.** Create a whole new script from one prompt on the script list screen.
-- **AI chat with memory.** In the editor, a bottom-sheet chat remembers the conversation, so you can say "make that funnier". When a request is too vague the model asks one short question with suggested answers; tapping an answer sends it back. Every AI change is applied straight away and is one undo step. The conversation lives in memory for the editing session and is not saved with the script.
+- **AI chat with memory.** In the editor, a bottom-sheet chat remembers the conversation, so you can say "make that funnier". When a request is too vague the model asks one short question with suggested answers; tapping an answer sends it back. Each reply is a one-line summary of what changed (details on tap) and says which model answered it, cloud or on-device. Every AI change is applied straight away and is one undo step. The conversation lives in memory for the editing session and is not saved with the script.
 - **AI activity panel.** For every request the app shows each stage (safety check of the prompt, writing, applying tool calls, safety check of the result), whether it ran on-device or in the cloud, the model name, and the tool calls that changed the script. A "How AI is used" screen shows the on-device model state, the models in use and the routing rules.
 - **Safe content only.** Prompts and generated text are both moderated. Unsafe requests are rejected outright, and moderation fails closed.
 - **Script format.** A versioned JSON format with ten scene types: message, delay, typing, reaction, zoom, shake, read receipt, date divider, system notice and deleted message.
@@ -43,7 +43,7 @@ Other Firebase products: **App Check** (`TextStoriesApplication.kt`), **Remote C
 
 Script edits are exposed as tools (`update_properties`, `add_scene`, `update_scene`, `remove_scene`, `move_scene`), the same operations the UI uses.
 
-- The cloud model calls the tools through function calling and gets error feedback to correct its calls. It can also call `ask_user` to put a question to the user.
+- The cloud model calls the tools through function calling. Every tool result, or error, goes back to the model, which can correct a call or continue with more (for example, add the messages after it set the participants). It can also call `ask_user` to put a question to the user.
 - Conversation context is sent as a text transcript on every turn, together with the current script, so manual edits and undo never leave the model with a stale script. Only the last 12 messages are sent, and rejected or failed requests are left out.
 - The on-device model is single-turn and cannot call tools, so it only gets the last few messages as plain text. When the user is answering a question, the cloud model goes first.
 - The on-device model cannot call functions, so it answers with structured JSON that lists the same tool calls, which are then run through the same tools.

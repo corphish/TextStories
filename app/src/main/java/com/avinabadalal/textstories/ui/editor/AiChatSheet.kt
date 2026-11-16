@@ -1,5 +1,6 @@
 package com.avinabadalal.textstories.ui.editor
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -36,10 +37,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
 import com.avinabadalal.textstories.R
 import com.avinabadalal.textstories.domain.ai.AiStep
 import com.avinabadalal.textstories.ui.ai.AiActivityPanel
+import com.avinabadalal.textstories.ui.ai.runLabel
 
 private const val SHEET_HEIGHT_FRACTION = 0.8f
 private const val BUBBLE_MAX_WIDTH_DP = 320
@@ -93,6 +96,7 @@ fun AiChatSheet(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MessageRow(message: AiChatMessage, canAnswer: Boolean, onOption: (String) -> Unit) {
+    var showDetails by rememberSaveable(message.id) { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth(), horizontalAlignment = if (message.isUser) Alignment.End else Alignment.Start) {
         Surface(
             shape = MaterialTheme.shapes.large,
@@ -105,8 +109,25 @@ private fun MessageRow(message: AiChatMessage, canAnswer: Boolean, onOption: (St
         ) {
             Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(message.text, style = MaterialTheme.typography.bodyMedium)
-                message.details.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall) }
+                message.note?.let { Text(it, style = MaterialTheme.typography.bodySmall, fontStyle = FontStyle.Italic) }
+                if (message.details.isNotEmpty()) {
+                    Text(
+                        stringResource(if (showDetails) R.string.ai_hide_details else R.string.ai_show_details),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.clickable { showDetails = !showDetails },
+                    )
+                    if (showDetails) message.details.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall) }
+                }
             }
+        }
+        message.run?.let {
+            Text(
+                runLabel(it),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.outline,
+                modifier = Modifier.padding(start = 8.dp, top = 2.dp),
+            )
         }
         if (message.options.isNotEmpty()) {
             FlowRow(
