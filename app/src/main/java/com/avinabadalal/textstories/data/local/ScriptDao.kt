@@ -21,9 +21,16 @@ interface ScriptDao {
     @Query("SELECT * FROM scripts WHERE id = :id AND ownerUid = :ownerUid")
     suspend fun get(id: String, ownerUid: String): ScriptEntity?
 
-    /** Returns every script, including tombstones, whose changes are not uploaded yet. */
+    /** Emits every script, including tombstones, whose changes are not uploaded yet. */
     @Query("SELECT * FROM scripts WHERE ownerUid = :ownerUid AND syncState = 'PENDING'")
-    suspend fun getPending(ownerUid: String): List<ScriptEntity>
+    fun observePending(ownerUid: String): Flow<List<ScriptEntity>>
+
+    /**
+     * Marks a script as uploaded, but only if it was not edited since [lastModified] was read,
+     * so that an edit made during the upload stays pending.
+     */
+    @Query("UPDATE scripts SET syncState = 'SYNCED' WHERE id = :id AND ownerUid = :ownerUid AND lastModified = :lastModified")
+    suspend fun markSynced(id: String, ownerUid: String, lastModified: Long)
 
     /** Returns every script of the owner, including tombstones. */
     @Query("SELECT * FROM scripts WHERE ownerUid = :ownerUid")
