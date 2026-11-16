@@ -85,7 +85,7 @@ fun EditorScreen(
                     CircularProgressIndicator()
                 }
                 else -> {
-                    val tabs = listOf(R.string.tab_details)
+                    val tabs = listOf(R.string.tab_details, R.string.tab_scenes)
                     TabRow(selectedTabIndex = selectedTab) {
                         tabs.forEachIndexed { index, title ->
                             Tab(selected = selectedTab == index, onClick = { selectedTab = index }, text = { Text(stringResource(title)) })
@@ -95,6 +95,14 @@ fun EditorScreen(
                         0 -> PropertiesTab(
                             script = history.present,
                             onChange = { showError(viewModel.updateProperties(it)) },
+                            modifier = Modifier.weight(1f),
+                        )
+                        1 -> ScenesTab(
+                            script = history.present,
+                            onAdd = { showError(viewModel.addScene(it)) },
+                            onUpdate = { showError(viewModel.updateScene(it)) },
+                            onRemove = { showError(viewModel.removeScene(it)) },
+                            onMove = { id, after -> showError(viewModel.moveScene(id, after)) },
                             modifier = Modifier.weight(1f),
                         )
                     }

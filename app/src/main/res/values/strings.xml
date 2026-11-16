@@ -44,4 +44,27 @@
     <string name="tab_preview">Preview</string>
     <string name="script_not_found">This script no longer exists.</string>
     <string name="edit">Edit</string>
+    <string name="scene_message">Message</string>
+    <string name="scene_delay">Delay</string>
+    <string name="scene_typing">Typing</string>
+    <string name="scene_reaction">Reaction</string>
+    <string name="scene_zoom">Zoom</string>
+    <string name="scene_shake">Shake</string>
+    <string name="scene_read_receipt">Read receipt</string>
+    <string name="scene_date_divider">Date divider</string>
+    <string name="scene_system_notice">System notice</string>
+    <string name="scene_delete_message">Delete message</string>
+    <string name="add_scene">Add scene</string>
+    <string name="no_scenes">No scenes yet. Add the first one.</string>
+    <string name="move_up">Move up</string>
+    <string name="move_down">Move down</string>
+    <string name="sender">Sender</string>
+    <string name="target_message">Message</string>
+    <string name="message_text">Message</string>
+    <string name="time_sent">Time sent (HH:mm)</string>
+    <string name="notice_text">Notice</string>
+    <string name="divider_label">Label</string>
+    <string name="emoji">Emoji</string>
+    <string name="duration_ms">Duration (ms)</string>
+    <string name="save">Save</string>
 </resources>
