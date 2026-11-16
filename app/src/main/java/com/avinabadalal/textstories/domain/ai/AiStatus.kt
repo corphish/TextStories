@@ -7,7 +7,9 @@ enum class OnDeviceStatus { UNAVAILABLE, DOWNLOADABLE, DOWNLOADING, AVAILABLE }
  * What the app currently uses for AI.
  *
  * @property onDevice state of the on-device model.
- * @property onDeviceModel name of the on-device model.
+ * @property onDeviceModel name of the on-device model used for safety checks.
+ * @property onDeviceEdit state of the on-device model used for edits.
+ * @property onDeviceEditModel name of the on-device model used for edits.
  * @property cloudModel cloud model that writes and edits scripts.
  * @property cloudLiteModel cloud model used for moderation and as the cloud side of hybrid calls.
  * @property templateId server prompt template of [cloudModel], used only when [useServerTemplate].
@@ -18,6 +20,8 @@ enum class OnDeviceStatus { UNAVAILABLE, DOWNLOADABLE, DOWNLOADING, AVAILABLE }
 data class AiStatus(
     val onDevice: OnDeviceStatus,
     val onDeviceModel: String,
+    val onDeviceEdit: OnDeviceStatus,
+    val onDeviceEditModel: String,
     val cloudModel: String,
     val cloudLiteModel: String,
     val templateId: String,

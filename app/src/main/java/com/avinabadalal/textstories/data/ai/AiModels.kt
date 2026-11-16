@@ -4,6 +4,7 @@ import com.google.firebase.Firebase
 import com.google.firebase.ai.GenerativeModel
 import com.google.firebase.ai.InferenceMode
 import com.google.firebase.ai.OnDeviceConfig
+import com.google.firebase.ai.OnDeviceModelOption
 import com.google.firebase.ai.TemplateGenerativeModel
 import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.GenerativeBackend
@@ -45,8 +46,14 @@ class AiModels @Inject constructor(
     /**
      * A model that answers with JSON matching [schema], running in the given inference [mode].
      * With [InferenceMode.PREFER_ON_DEVICE] or [InferenceMode.PREFER_IN_CLOUD] the other side is the fallback.
+     * [onDeviceModel] picks the on-device model variant; null keeps the SDK default.
      */
-    fun structured(systemInstruction: String, schema: Schema, mode: InferenceMode): GenerativeModel = ai.generativeModel(
+    fun structured(
+        systemInstruction: String,
+        schema: Schema,
+        mode: InferenceMode,
+        onDeviceModel: OnDeviceModelOption? = null,
+    ): GenerativeModel = ai.generativeModel(
         modelName = aiSettings.current().cloudLiteModel,
         generationConfig = generationConfig {
             responseMimeType = "application/json"
@@ -54,7 +61,7 @@ class AiModels @Inject constructor(
             temperature = PRECISE_TEMPERATURE
         },
         systemInstruction = content { text(systemInstruction) },
-        onDeviceConfig = OnDeviceConfig(mode = mode),
+        onDeviceConfig = if (onDeviceModel == null) OnDeviceConfig(mode = mode) else OnDeviceConfig(mode = mode, modelOption = onDeviceModel),
     )
 
     private companion object {

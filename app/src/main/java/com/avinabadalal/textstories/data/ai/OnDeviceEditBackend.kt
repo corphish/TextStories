@@ -31,12 +31,13 @@ class OnDeviceEditBackend @Inject constructor(
         systemInstruction = AiPrompts.SYSTEM_INSTRUCTION + "\n" + CALLS_INSTRUCTION,
         schema = ToolSpecs.callsSchema,
         mode = InferenceMode.ONLY_ON_DEVICE,
+            onDeviceModel = aiSettings.onDeviceEditOption(),
         )
     }
 
     override val plannedRun = AiRunInfo(AiRuntime.ON_DEVICE, OnDeviceModelManager.DEFAULT_MODEL_NAME)
 
-    override suspend fun isAvailable(): Boolean = onDeviceModelManager.isAvailable()
+    override suspend fun isAvailable(): Boolean = onDeviceModelManager.isAvailable(aiSettings.onDeviceEditOption())
 
     override suspend fun run(prompt: String, toolbox: ScriptToolbox): AiRunInfo {
         val response = model.generateContent(AiPrompts.compactUserTurn(prompt, toolbox.script))
@@ -48,7 +49,7 @@ class OnDeviceEditBackend @Inject constructor(
             throw failure
         }
         calls.forEach { call -> toolbox.execute(call).getOrThrow() }
-        return response.toRunInfo(onDeviceModelManager, aiSettings.current().cloudLiteModel)
+        return AiRunInfo(AiRuntime.ON_DEVICE, onDeviceModelManager.modelName(aiSettings.onDeviceEditOption()))
     }
 
     /**

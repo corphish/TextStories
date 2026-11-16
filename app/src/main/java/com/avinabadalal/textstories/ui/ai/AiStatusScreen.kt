@@ -1,5 +1,6 @@
 package com.avinabadalal.textstories.ui.ai
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -72,19 +73,24 @@ fun AiStatusScreen(onBack: () -> Unit, viewModel: AiStatusViewModel = hiltViewMo
 
 @Composable
 private fun OnDeviceCard(status: AiStatus, onDownload: () -> Unit) {
-    InfoCard(stringResource(R.string.ai_on_device_model, status.onDeviceModel)) {
-        val label = when (status.onDevice) {
-            OnDeviceStatus.AVAILABLE -> R.string.ai_status_available
-            OnDeviceStatus.DOWNLOADING -> R.string.ai_status_downloading
-            OnDeviceStatus.DOWNLOADABLE -> R.string.ai_status_downloadable
-            OnDeviceStatus.UNAVAILABLE -> R.string.ai_status_unavailable
-        }
-        Text(stringResource(label))
-        if (status.onDevice == OnDeviceStatus.DOWNLOADABLE) {
+    InfoCard(stringResource(R.string.ai_on_device_models)) {
+        Text(stringResource(R.string.ai_on_device_checks, status.onDeviceModel, stringResource(status.onDevice.label)))
+        Text(stringResource(R.string.ai_on_device_edits, status.onDeviceEditModel, stringResource(status.onDeviceEdit.label)))
+        val needsDownload = status.onDevice == OnDeviceStatus.DOWNLOADABLE || status.onDeviceEdit == OnDeviceStatus.DOWNLOADABLE
+        if (needsDownload) {
             Button(onClick = onDownload) { Text(stringResource(R.string.ai_download)) }
         }
     }
 }
+
+@get:StringRes
+private val OnDeviceStatus.label: Int
+    get() = when (this) {
+        OnDeviceStatus.AVAILABLE -> R.string.ai_state_available
+        OnDeviceStatus.DOWNLOADING -> R.string.ai_state_downloading
+        OnDeviceStatus.DOWNLOADABLE -> R.string.ai_state_downloadable
+        OnDeviceStatus.UNAVAILABLE -> R.string.ai_state_unavailable
+    }
 
 @Composable
 private fun InfoCard(title: String, content: @Composable () -> Unit) {

@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.util.Log
 import com.google.firebase.Firebase
+import com.google.firebase.ai.OnDeviceModelOption
+import com.google.firebase.ai.type.PublicPreviewAPI
 import com.google.firebase.remoteconfig.remoteConfig
 import com.google.firebase.remoteconfig.remoteConfigSettings
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -22,6 +24,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  * @property cloudLiteModel lighter cloud model used for moderation and as the cloud side of hybrid calls.
  * @property cloudTemplateId id of the server prompt template for [cloudModel].
  * @property useServerTemplate false to skip the server prompt template and always use the in-app prompt.
+ * @property onDeviceEditModel which on-device model variant edits use: `stable`, `preview` or `preview_fast`.
  * @property shortEditMaxLength longest prompt, in characters, that counts as a short edit to try on-device first.
  */
 data class AiSettingsValues(
@@ -30,6 +33,7 @@ data class AiSettingsValues(
     val cloudLiteModel: String,
     val cloudTemplateId: String,
     val useServerTemplate: Boolean,
+    val onDeviceEditModel: String,
     val shortEditMaxLength: Int,
 )
 
@@ -50,6 +54,7 @@ class AiSettings @Inject constructor(
                 KEY_CLOUD_LITE_MODEL to "gemini-3.5-flash-lite",
                 KEY_TEMPLATE_ID to "textstories-script-edit",
                 KEY_USE_TEMPLATE to false,
+                KEY_ON_DEVICE_EDIT_MODEL to "preview_fast",
                 KEY_SHORT_EDIT_MAX_LENGTH to 200L,
             ),
         )
@@ -75,6 +80,14 @@ class AiSettings @Inject constructor(
         withTimeoutOrNull(INITIAL_FETCH_WAIT_MS) { initialFetch.await() }
     }
 
+    /** The on-device model variant for edits, from Remote Config; an unknown value selects `preview_fast`. */
+    @OptIn(PublicPreviewAPI::class)
+    fun onDeviceEditOption(): OnDeviceModelOption = when (current().onDeviceEditModel.lowercase()) {
+        "stable" -> OnDeviceModelOption.STABLE
+        "preview_fast" -> OnDeviceModelOption.PREVIEW_FAST
+        else -> OnDeviceModelOption.PREVIEW_FAST
+    }
+
     /** The current values. */
     fun current() = AiSettingsValues(
         isEnabled = remoteConfig.getBoolean(KEY_ENABLED),
@@ -82,6 +95,7 @@ class AiSettings @Inject constructor(
         cloudLiteModel = remoteConfig.getString(KEY_CLOUD_LITE_MODEL),
         cloudTemplateId = remoteConfig.getString(KEY_TEMPLATE_ID),
         useServerTemplate = remoteConfig.getBoolean(KEY_USE_TEMPLATE),
+        onDeviceEditModel = remoteConfig.getString(KEY_ON_DEVICE_EDIT_MODEL),
         shortEditMaxLength = remoteConfig.getLong(KEY_SHORT_EDIT_MAX_LENGTH).toInt(),
     )
 
@@ -94,6 +108,7 @@ class AiSettings @Inject constructor(
         const val KEY_CLOUD_LITE_MODEL = "ai_cloud_lite_model"
         const val KEY_TEMPLATE_ID = "ai_cloud_template_id"
         const val KEY_USE_TEMPLATE = "ai_use_server_template"
+        const val KEY_ON_DEVICE_EDIT_MODEL = "ai_on_device_edit_model"
         const val KEY_SHORT_EDIT_MAX_LENGTH = "ai_short_edit_max_length"
     }
 }

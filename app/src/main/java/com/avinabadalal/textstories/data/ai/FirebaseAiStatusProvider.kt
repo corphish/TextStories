@@ -18,14 +18,12 @@ class FirebaseAiStatusProvider @Inject constructor(
 
     override suspend fun status(): AiStatus {
         val settings = aiSettings.current()
+        val editOption = aiSettings.onDeviceEditOption()
         return AiStatus(
-            onDevice = when (onDeviceModelManager.status()) {
-                OnDeviceModelStatus.AVAILABLE -> OnDeviceStatus.AVAILABLE
-                OnDeviceModelStatus.DOWNLOADING -> OnDeviceStatus.DOWNLOADING
-                OnDeviceModelStatus.DOWNLOADABLE -> OnDeviceStatus.DOWNLOADABLE
-                else -> OnDeviceStatus.UNAVAILABLE
-            },
+            onDevice = onDeviceModelManager.status().toOnDeviceStatus(),
             onDeviceModel = onDeviceModelManager.modelName(),
+            onDeviceEdit = onDeviceModelManager.status(editOption).toOnDeviceStatus(),
+            onDeviceEditModel = onDeviceModelManager.modelName(editOption),
             cloudModel = settings.cloudModel,
             cloudLiteModel = settings.cloudLiteModel,
             templateId = settings.cloudTemplateId,
@@ -35,5 +33,15 @@ class FirebaseAiStatusProvider @Inject constructor(
         )
     }
 
-    override suspend fun downloadOnDeviceModel() = onDeviceModelManager.downloadIfNeeded()
+    override suspend fun downloadOnDeviceModel() {
+        onDeviceModelManager.downloadIfNeeded()
+        onDeviceModelManager.downloadIfNeeded(aiSettings.onDeviceEditOption())
+    }
+
+    private fun OnDeviceModelStatus.toOnDeviceStatus() = when (this) {
+        OnDeviceModelStatus.AVAILABLE -> OnDeviceStatus.AVAILABLE
+        OnDeviceModelStatus.DOWNLOADING -> OnDeviceStatus.DOWNLOADING
+        OnDeviceModelStatus.DOWNLOADABLE -> OnDeviceStatus.DOWNLOADABLE
+        else -> OnDeviceStatus.UNAVAILABLE
+    }
 }

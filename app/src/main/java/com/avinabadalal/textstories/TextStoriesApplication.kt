@@ -2,8 +2,8 @@ package com.avinabadalal.textstories
 
 import android.app.Application
 import com.avinabadalal.textstories.data.ai.AiSettings
-import com.avinabadalal.textstories.data.ai.OnDeviceModelManager
 import com.avinabadalal.textstories.data.script.ScriptSyncer
+import com.avinabadalal.textstories.domain.ai.AiStatusProvider
 import com.google.firebase.Firebase
 import com.google.firebase.appcheck.appCheck
 import com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory
@@ -29,7 +29,7 @@ class TextStoriesApplication : Application() {
     lateinit var scriptSyncer: ScriptSyncer
 
     @Inject
-    lateinit var onDeviceModelManager: OnDeviceModelManager
+    lateinit var aiStatusProvider: AiStatusProvider
 
     @Inject
     lateinit var aiSettings: AiSettings
@@ -42,6 +42,6 @@ class TextStoriesApplication : Application() {
         Firebase.appCheck.installAppCheckProviderFactory(DebugAppCheckProviderFactory.getInstance())
         applicationScope.launch { scriptSyncer.run() }
         applicationScope.launch { aiSettings.refresh() }
-        applicationScope.launch { onDeviceModelManager.downloadIfNeeded() }
+        applicationScope.launch { aiStatusProvider.downloadOnDeviceModel() }
     }
 }

@@ -114,4 +114,11 @@
         <item quantity="one">Done · %d change applied</item>
         <item quantity="other">Done · %d changes applied</item>
     </plurals>
+    <string name="ai_on_device_models">On-device models</string>
+    <string name="ai_on_device_checks">Safety checks: %1$s (%2$s)</string>
+    <string name="ai_on_device_edits">Short edits: %1$s (%2$s)</string>
+    <string name="ai_state_available">ready</string>
+    <string name="ai_state_downloading">downloading</string>
+    <string name="ai_state_downloadable">not downloaded yet</string>
+    <string name="ai_state_unavailable">not available on this device</string>
 </resources>
