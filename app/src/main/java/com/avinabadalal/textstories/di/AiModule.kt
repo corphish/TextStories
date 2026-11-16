@@ -1,0 +1,17 @@
+package com.avinabadalal.textstories.di
+
+import com.avinabadalal.textstories.data.ai.FirebaseContentModerator
+import com.avinabadalal.textstories.domain.ai.ContentModerator
+import dagger.Binds
+import dagger.Module
+import dagger.hilt.InstallIn
+import dagger.hilt.components.SingletonComponent
+
+/** Binds the AI implementations. */
+@Module
+@InstallIn(SingletonComponent::class)
+abstract class AiModule {
+
+    @Binds
+    abstract fun bindContentModerator(impl: FirebaseContentModerator): ContentModerator
+}
