@@ -10,3 +10,7 @@ data object ScriptListRoute : NavKey
 /** Read-only player of the script with [scriptId]. */
 @Serializable
 data class PlayerRoute(val scriptId: String) : NavKey
+
+/** Editor of the script with [scriptId]. */
+@Serializable
+data class EditorRoute(val scriptId: String) : NavKey

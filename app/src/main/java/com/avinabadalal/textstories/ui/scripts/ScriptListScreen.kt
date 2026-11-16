@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
@@ -45,12 +46,14 @@ import com.avinabadalal.textstories.domain.script.Script
  * Lists the user's scripts and lets them create, play and delete scripts.
  *
  * @param onPlay opens the read-only player for a script id.
+ * @param onEdit opens the editor for a script id.
  * @param onSignOut signs the user out.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ScriptListScreen(
     onPlay: (String) -> Unit,
+    onEdit: (String) -> Unit,
     onSignOut: () -> Unit,
     viewModel: ScriptListViewModel = hiltViewModel(),
 ) {
@@ -82,7 +85,7 @@ fun ScriptListScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 items(scripts, key = { it.id }) { script ->
-                    ScriptCard(script, onClick = { onPlay(script.id) }, onDelete = { scriptToDelete = script.id })
+                    ScriptCard(script, onClick = { onPlay(script.id) }, onEdit = { onEdit(script.id) }, onDelete = { scriptToDelete = script.id })
                 }
             }
         }
@@ -114,7 +117,7 @@ fun ScriptListScreen(
 }
 
 @Composable
-private fun ScriptCard(script: Script, onClick: () -> Unit, onDelete: () -> Unit) {
+private fun ScriptCard(script: Script, onClick: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
     OutlinedCard(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Row(Modifier.padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -124,6 +127,9 @@ private fun ScriptCard(script: Script, onClick: () -> Unit, onDelete: () -> Unit
                     pluralStringResource(R.plurals.scene_count, script.scenes.size, script.scenes.size),
                     style = MaterialTheme.typography.bodySmall,
                 )
+            }
+            IconButton(onClick = onEdit) {
+                Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.edit))
             }
             IconButton(onClick = onDelete) {
                 Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.delete))

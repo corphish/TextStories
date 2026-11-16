@@ -25,4 +25,23 @@
         <item quantity="one">%d scene</item>
         <item quantity="other">%d scenes</item>
     </plurals>
+    <string name="story_name">Story name</string>
+    <string name="group_chat">Group chat</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="font_size">Font size (sp)</string>
+    <string name="our_foreground">Our bubble text color</string>
+    <string name="our_background">Our bubble color</string>
+    <string name="their_foreground">Their bubble text color</string>
+    <string name="their_background">Their bubble color</string>
+    <string name="participants">Participants</string>
+    <string name="add_participant">Add participant</string>
+    <string name="add">Add</string>
+    <string name="undo">Undo</string>
+    <string name="redo">Redo</string>
+    <string name="tab_details">Details</string>
+    <string name="tab_scenes">Scenes</string>
+    <string name="tab_preview">Preview</string>
+    <string name="script_not_found">This script no longer exists.</string>
+    <string name="edit">Edit</string>
 </resources>

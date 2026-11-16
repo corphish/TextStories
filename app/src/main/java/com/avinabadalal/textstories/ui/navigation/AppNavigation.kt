@@ -6,6 +6,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import com.avinabadalal.textstories.ui.editor.EditorScreen
 import com.avinabadalal.textstories.ui.player.PlayerScreen
 import com.avinabadalal.textstories.ui.scripts.ScriptListScreen
 
@@ -24,11 +25,15 @@ fun AppNavigation(onSignOut: () -> Unit) {
             entry<ScriptListRoute> {
                 ScriptListScreen(
                     onPlay = { backStack.add(PlayerRoute(it)) },
+                    onEdit = { backStack.add(EditorRoute(it)) },
                     onSignOut = onSignOut,
                 )
             }
             entry<PlayerRoute> { route ->
                 PlayerScreen(scriptId = route.scriptId, onBack = { backStack.removeLastOrNull() })
+            }
+            entry<EditorRoute> { route ->
+                EditorScreen(scriptId = route.scriptId, onBack = { backStack.removeLastOrNull() })
             }
         },
     )
