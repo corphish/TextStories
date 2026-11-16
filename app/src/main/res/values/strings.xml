@@ -6,4 +6,11 @@
     <string name="login_error">Sign-in failed: %1$s</string>
     <string name="sign_out">Sign out</string>
     <string name="signed_in_as">Signed in as %1$s</string>
+    <string name="message_deleted">This message was deleted</string>
+    <string name="message_read">Read</string>
+    <string name="player_play">Play</string>
+    <string name="player_pause">Pause</string>
+    <string name="player_restart">Restart</string>
+    <string name="player_unsupported">This story was made with a newer version of TextStories. Update the app to play it.</string>
+    <string name="player_participants">%1$s</string>
 </resources>
