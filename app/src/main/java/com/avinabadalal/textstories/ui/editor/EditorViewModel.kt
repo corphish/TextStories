@@ -1,5 +1,6 @@
 package com.avinabadalal.textstories.ui.editor
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.avinabadalal.textstories.domain.ai.AiOutcome
@@ -12,6 +13,7 @@ import com.avinabadalal.textstories.domain.script.ScriptPropertyChanges
 import com.avinabadalal.textstories.domain.script.ScriptRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -45,6 +47,10 @@ class EditorViewModel @Inject constructor(
     val uiState: StateFlow<EditorUiState> = mutableState.asStateFlow()
 
     private var loadedScriptId: String? = null
+
+    private companion object {
+        const val TAG = "EditorViewModel"
+    }
 
     /** Loads the script with [scriptId] once; later calls with the same id do nothing. */
     fun load(scriptId: String) {
@@ -128,6 +134,15 @@ class EditorViewModel @Inject constructor(
 
     private fun commit(history: ScriptHistory) {
         mutableState.update { it.copy(history = history) }
-        viewModelScope.launch { scriptRepository.saveScript(history.present) }
+        viewModelScope.launch {
+            try {
+                scriptRepository.saveScript(history.present)
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (failure: Exception) {
+                Log.e(TAG, "Could not save the script", failure)
+                mutableState.update { it.copy(aiMessage = "Could not save your changes") }
+            }
+        }
     }
 }
