@@ -83,4 +83,13 @@
     <string name="generate_with_ai">Generate with AI</string>
     <string name="generate_prompt_label">What should the story be about?</string>
     <string name="generate">Generate</string>
+    <string name="ai_activity">AI activity</string>
+    <string name="hide">Hide</string>
+    <string name="ai_on_device">On-device</string>
+    <string name="ai_cloud">Cloud</string>
+    <string name="ai_server_template">server prompt template</string>
+    <string name="ai_step_check_request">Checking your request is safe</string>
+    <string name="ai_step_generate">Writing with AI</string>
+    <string name="ai_step_apply_tools">Applying changes with tools</string>
+    <string name="ai_step_check_result">Checking the result is safe</string>
 </resources>

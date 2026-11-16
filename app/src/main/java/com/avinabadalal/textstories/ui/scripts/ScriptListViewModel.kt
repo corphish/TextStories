@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.avinabadalal.textstories.domain.ai.AiOutcome
 import com.avinabadalal.textstories.domain.ai.AiScriptAssistant
+import com.avinabadalal.textstories.domain.ai.AiStep
+import com.avinabadalal.textstories.domain.ai.withStep
 import com.avinabadalal.textstories.domain.script.Script
 import com.avinabadalal.textstories.domain.script.ScriptRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -16,8 +18,12 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** State of generating a new script with AI. [message] is the reason the last attempt did not produce a script. */
-data class GenerationUiState(val isWorking: Boolean = false, val message: String? = null)
+/** State of generating a new script with AI. [message] is the reason the last attempt did not produce a script; [steps] are its stages. */
+data class GenerationUiState(
+    val isWorking: Boolean = false,
+    val message: String? = null,
+    val steps: List<AiStep> = emptyList(),
+)
 
 /** Drives the list of the user's scripts. */
 @HiltViewModel
@@ -42,14 +48,16 @@ class ScriptListViewModel @Inject constructor(
         mutableGeneration.value = GenerationUiState(isWorking = true)
         viewModelScope.launch {
             val blank = scriptRepository.newScript(NEW_STORY_NAME)
-            when (val outcome = aiScriptAssistant.applyPrompt(prompt, blank)) {
+            when (val outcome = aiScriptAssistant.applyPrompt(prompt, blank) { step ->
+                mutableGeneration.update { it.copy(steps = it.steps.withStep(step)) }
+            }) {
                 is AiOutcome.Edited -> {
                     val stored = scriptRepository.saveScript(outcome.script)
                     mutableGeneration.value = GenerationUiState()
                     onGenerated(stored.id)
                 }
-                is AiOutcome.Rejected -> mutableGeneration.value = GenerationUiState(message = "Not allowed: ${outcome.reason}")
-                is AiOutcome.Failed -> mutableGeneration.value = GenerationUiState(message = outcome.message)
+                is AiOutcome.Rejected -> mutableGeneration.update { it.copy(isWorking = false, message = "Not allowed: ${outcome.reason}") }
+                is AiOutcome.Failed -> mutableGeneration.update { it.copy(isWorking = false, message = outcome.message) }
             }
         }
     }

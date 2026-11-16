@@ -47,3 +47,7 @@ data class AiStep(
     val run: AiRunInfo? = null,
     val detail: String? = null,
 )
+
+/** Returns the steps with [step] added, replacing an earlier step that has the same id in place. */
+fun List<AiStep>.withStep(step: AiStep): List<AiStep> =
+    if (any { it.id == step.id }) map { if (it.id == step.id) step else it } else this + step

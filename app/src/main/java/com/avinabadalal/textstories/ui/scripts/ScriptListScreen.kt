@@ -16,7 +16,6 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
@@ -42,7 +41,9 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.avinabadalal.textstories.R
+import com.avinabadalal.textstories.domain.ai.AiStep
 import com.avinabadalal.textstories.domain.script.Script
+import com.avinabadalal.textstories.ui.ai.AiActivityPanel
 
 /**
  * Lists the user's scripts and lets them create, play and delete scripts.
@@ -113,6 +114,7 @@ fun ScriptListScreen(
         GenerateScriptDialog(
             isWorking = generation.isWorking,
             message = generation.message,
+            steps = generation.steps,
             onGenerate = { prompt ->
                 viewModel.generate(prompt) { id ->
                     showGenerateDialog = false
@@ -190,6 +192,7 @@ private fun CreateScriptDialog(onConfirm: (String) -> Unit, onDismiss: () -> Uni
 private fun GenerateScriptDialog(
     isWorking: Boolean,
     message: String?,
+    steps: List<AiStep>,
     onGenerate: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -206,7 +209,7 @@ private fun GenerateScriptDialog(
                     minLines = 3,
                     enabled = !isWorking,
                 )
-                if (isWorking) CircularProgressIndicator()
+                if (steps.isNotEmpty()) AiActivityPanel(steps)
                 message?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             }
         },

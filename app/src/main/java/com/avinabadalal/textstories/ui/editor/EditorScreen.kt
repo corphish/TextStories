@@ -33,9 +33,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.avinabadalal.textstories.R
+import com.avinabadalal.textstories.ui.ai.AiActivityPanel
 import com.avinabadalal.textstories.ui.player.ScriptPlayer
 import com.avinabadalal.textstories.ui.share.ShareDialog
 import kotlinx.coroutines.launch
@@ -93,11 +95,16 @@ fun EditorScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
             if (history != null) {
-                AiPromptBar(
-                    isWorking = state.isAiWorking,
-                    onSend = viewModel::sendPrompt,
-                    modifier = Modifier.navigationBarsPadding().imePadding(),
-                )
+                Column(Modifier.navigationBarsPadding().imePadding()) {
+                    if (state.aiSteps.isNotEmpty()) {
+                        AiActivityPanel(
+                            steps = state.aiSteps,
+                            onDismiss = if (state.isAiWorking) null else viewModel::hideAiSteps,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                        )
+                    }
+                    AiPromptBar(isWorking = state.isAiWorking, onSend = viewModel::sendPrompt)
+                }
             }
         },
     ) { padding ->

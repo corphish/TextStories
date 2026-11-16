@@ -5,6 +5,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.avinabadalal.textstories.domain.ai.AiOutcome
 import com.avinabadalal.textstories.domain.ai.AiScriptAssistant
+import com.avinabadalal.textstories.domain.ai.AiStep
+import com.avinabadalal.textstories.domain.ai.withStep
 import com.avinabadalal.textstories.domain.script.Scene
 import com.avinabadalal.textstories.domain.script.Script
 import com.avinabadalal.textstories.domain.script.ScriptEditor
@@ -28,12 +30,14 @@ import kotlinx.coroutines.launch
  * @property notFound true if the script does not exist.
  * @property isAiWorking true while an AI request runs.
  * @property aiMessage the outcome of the last AI request to show once, or null.
+ * @property aiSteps the stages of the latest AI request, empty if none or hidden.
  */
 data class EditorUiState(
     val history: ScriptHistory? = null,
     val notFound: Boolean = false,
     val isAiWorking: Boolean = false,
     val aiMessage: String? = null,
+    val aiSteps: List<AiStep> = emptyList(),
 )
 
 /** Edits one script. Every change is saved immediately and recorded for undo/redo. */
@@ -96,9 +100,11 @@ class EditorViewModel @Inject constructor(
     fun sendPrompt(prompt: String, onEdited: () -> Unit) {
         val history = mutableState.value.history ?: return
         if (mutableState.value.isAiWorking) return
-        mutableState.update { it.copy(isAiWorking = true, aiMessage = null) }
+        mutableState.update { it.copy(isAiWorking = true, aiMessage = null, aiSteps = emptyList()) }
         viewModelScope.launch {
-            val message = when (val outcome = aiScriptAssistant.applyPrompt(prompt, history.present)) {
+            val message = when (val outcome = aiScriptAssistant.applyPrompt(prompt, history.present) { step ->
+                mutableState.update { it.copy(aiSteps = it.aiSteps.withStep(step)) }
+            }) {
                 is AiOutcome.Edited -> {
                     // The user may have edited while the AI worked; the AI result then replaces those edits only
                     // if the script did not change meanwhile.
@@ -115,6 +121,11 @@ class EditorViewModel @Inject constructor(
             }
             mutableState.update { it.copy(isAiWorking = false, aiMessage = message) }
         }
+    }
+
+    /** Hides the AI activity of the latest request. */
+    fun hideAiSteps() {
+        mutableState.update { it.copy(aiSteps = emptyList()) }
     }
 
     /** Marks the current [EditorUiState.aiMessage] as shown. */
