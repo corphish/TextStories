@@ -1,0 +1,30 @@
+package com.avinabadalal.textstories.domain.ai
+
+import com.avinabadalal.textstories.domain.script.Script
+
+/** The result of asking the assistant to change a script. */
+sealed interface AiOutcome {
+    /**
+     * The request was carried out.
+     *
+     * @property script the changed script.
+     * @property usedOnDevice true if the on-device model did the work, false if the cloud model did.
+     */
+    data class Edited(val script: Script, val usedOnDevice: Boolean) : AiOutcome
+
+    /** The request or the generated content is not allowed, so nothing was changed. */
+    data class Rejected(val reason: String) : AiOutcome
+
+    /** The request could not be carried out; [message] says why. */
+    data class Failed(val message: String) : AiOutcome
+}
+
+/**
+ * Generates and edits scripts from user prompts: prompt -> moderation -> model -> script changes ->
+ * moderation of the result. Changes are returned, not stored, so that the caller can apply them as one undoable step.
+ */
+interface AiScriptAssistant {
+
+    /** Changes [script] according to the user's [prompt]. */
+    suspend fun applyPrompt(prompt: String, script: Script): AiOutcome
+}
