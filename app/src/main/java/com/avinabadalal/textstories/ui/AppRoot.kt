@@ -15,10 +15,18 @@ import com.avinabadalal.textstories.ui.auth.AuthUiState
 import com.avinabadalal.textstories.ui.auth.AuthViewModel
 import com.avinabadalal.textstories.ui.auth.LoginScreen
 import com.avinabadalal.textstories.ui.navigation.AppNavigation
+import com.avinabadalal.textstories.ui.navigation.IncomingContent
 
-/** Root of the UI: shows the login screen until a user is signed in, because login is mandatory. */
+/**
+ * Root of the UI: shows the login screen until a user is signed in, because login is mandatory.
+ * A script in [incoming] is opened once the user is signed in; [onIncomingHandled] then clears it.
+ */
 @Composable
-fun AppRoot(authViewModel: AuthViewModel = hiltViewModel()) {
+fun AppRoot(
+    incoming: IncomingContent?,
+    onIncomingHandled: () -> Unit,
+    authViewModel: AuthViewModel = hiltViewModel(),
+) {
     val state by authViewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     when (val current = state) {
@@ -30,6 +38,6 @@ fun AppRoot(authViewModel: AuthViewModel = hiltViewModel()) {
             error = current.error,
             onSignInClick = { authViewModel.signIn(context) },
         )
-        is AuthUiState.SignedIn -> AppNavigation(onSignOut = authViewModel::signOut)
+        is AuthUiState.SignedIn -> AppNavigation(onSignOut = authViewModel::signOut, incoming = incoming, onIncomingHandled = onIncomingHandled)
     }
 }

@@ -14,3 +14,7 @@ data class PlayerRoute(val scriptId: String) : NavKey
 /** Editor of the script with [scriptId]. */
 @Serializable
 data class EditorRoute(val scriptId: String) : NavKey
+
+/** Read-only player for a script received from someone else: a published script ([shareId]) or a file ([fileUri]). */
+@Serializable
+data class SharedScriptRoute(val shareId: String? = null, val fileUri: String? = null) : NavKey
