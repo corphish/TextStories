@@ -1,8 +1,10 @@
 package com.avinabadalal.textstories.di
 
 import com.avinabadalal.textstories.data.ai.DefaultAiScriptAssistant
+import com.avinabadalal.textstories.data.ai.FirebaseAiStatusProvider
 import com.avinabadalal.textstories.data.ai.FirebaseContentModerator
 import com.avinabadalal.textstories.domain.ai.AiScriptAssistant
+import com.avinabadalal.textstories.domain.ai.AiStatusProvider
 import com.avinabadalal.textstories.domain.ai.ContentModerator
 import dagger.Binds
 import dagger.Module
@@ -16,6 +18,9 @@ abstract class AiModule {
 
     @Binds
     abstract fun bindContentModerator(impl: FirebaseContentModerator): ContentModerator
+
+    @Binds
+    abstract fun bindAiStatusProvider(impl: FirebaseAiStatusProvider): AiStatusProvider
 
     @Binds
     abstract fun bindAiScriptAssistant(impl: DefaultAiScriptAssistant): AiScriptAssistant

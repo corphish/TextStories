@@ -50,6 +50,7 @@ import com.avinabadalal.textstories.ui.ai.AiActivityPanel
  *
  * @param onPlay opens the read-only player for a script id.
  * @param onEdit opens the editor for a script id.
+ * @param onAiStatus opens the screen that explains how AI is used.
  * @param onSignOut signs the user out.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -57,6 +58,7 @@ import com.avinabadalal.textstories.ui.ai.AiActivityPanel
 fun ScriptListScreen(
     onPlay: (String) -> Unit,
     onEdit: (String) -> Unit,
+    onAiStatus: () -> Unit,
     onSignOut: () -> Unit,
     viewModel: ScriptListViewModel = hiltViewModel(),
 ) {
@@ -70,7 +72,10 @@ fun ScriptListScreen(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.app_name)) },
-                actions = { TextButton(onClick = onSignOut) { Text(stringResource(R.string.sign_out)) } },
+                actions = {
+                    TextButton(onClick = onAiStatus) { Text(stringResource(R.string.ai_status)) }
+                    TextButton(onClick = onSignOut) { Text(stringResource(R.string.sign_out)) }
+                },
             )
         },
         floatingActionButton = {

@@ -92,4 +92,22 @@
     <string name="ai_step_generate">Writing with AI</string>
     <string name="ai_step_apply_tools">Applying changes with tools</string>
     <string name="ai_step_check_result">Checking the result is safe</string>
+    <string name="ai_status_title">How AI is used</string>
+    <string name="ai_status">AI</string>
+    <string name="ai_switched_off">AI features are switched off right now.</string>
+    <string name="ai_on_device_model">On-device model: %1$s</string>
+    <string name="ai_status_available">Ready on this device. Moderation and short edits run here, so that text stays on your phone.</string>
+    <string name="ai_status_downloading">Downloading…</string>
+    <string name="ai_status_downloadable">Supported, but not downloaded yet.</string>
+    <string name="ai_status_unavailable">Not available on this device. The cloud models are used instead.</string>
+    <string name="ai_download">Download model</string>
+    <string name="ai_cloud_models">Cloud models</string>
+    <string name="ai_cloud_writer">Writes new stories: %1$s</string>
+    <string name="ai_cloud_template">Server prompt template: %1$s</string>
+    <string name="ai_cloud_lite">Moderation fallback: %1$s</string>
+    <string name="ai_routing">Where requests run</string>
+    <string name="ai_routing_moderation">Safety checks: on-device first, cloud as fallback.</string>
+    <string name="ai_routing_short_edit">Short edits (up to %1$d characters) to an existing script: on-device first.</string>
+    <string name="ai_routing_new_story">New stories and long requests: cloud first.</string>
+    <string name="ai_routing_fallback">If one side fails or is unavailable, the other takes over.</string>
 </resources>

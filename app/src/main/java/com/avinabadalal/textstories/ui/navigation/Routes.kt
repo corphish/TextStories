@@ -18,3 +18,7 @@ data class EditorRoute(val scriptId: String) : NavKey
 /** Read-only player for a script received from someone else: a published script ([shareId]) or a file ([fileUri]). */
 @Serializable
 data class SharedScriptRoute(val shareId: String? = null, val fileUri: String? = null) : NavKey
+
+/** Explains how the app uses AI and shows the on-device model state. */
+@Serializable
+data object AiStatusRoute : NavKey
