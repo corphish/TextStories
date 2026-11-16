@@ -54,7 +54,7 @@ class AiSettings @Inject constructor(
                 KEY_CLOUD_LITE_MODEL to "gemini-3.5-flash-lite",
                 KEY_TEMPLATE_ID to "textstories-script-edit",
                 KEY_USE_TEMPLATE to false,
-                KEY_ON_DEVICE_EDIT_MODEL to "preview_fast",
+                KEY_ON_DEVICE_EDIT_MODEL to "stable",
                 KEY_SHORT_EDIT_MAX_LENGTH to 200L,
             ),
         )
@@ -80,12 +80,13 @@ class AiSettings @Inject constructor(
         withTimeoutOrNull(INITIAL_FETCH_WAIT_MS) { initialFetch.await() }
     }
 
-    /** The on-device model variant for edits, from Remote Config; an unknown value selects `preview_fast`. */
+    /** The on-device model variant for edits, from Remote Config; an unknown value selects `stable`. */
     @OptIn(PublicPreviewAPI::class)
     fun onDeviceEditOption(): OnDeviceModelOption = when (current().onDeviceEditModel.lowercase()) {
         "stable" -> OnDeviceModelOption.STABLE
+        "preview" -> OnDeviceModelOption.PREVIEW
         "preview_fast" -> OnDeviceModelOption.PREVIEW_FAST
-        else -> OnDeviceModelOption.PREVIEW_FAST
+        else -> OnDeviceModelOption.STABLE
     }
 
     /** The current values. */
