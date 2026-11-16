@@ -32,6 +32,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.avinabadalal.textstories.R
+import com.avinabadalal.textstories.ui.player.ScriptPlayer
 import kotlinx.coroutines.launch
 
 /** Editor for the script with [scriptId]: details, scenes and a live preview, with undo and redo. */
@@ -85,7 +86,7 @@ fun EditorScreen(
                     CircularProgressIndicator()
                 }
                 else -> {
-                    val tabs = listOf(R.string.tab_details, R.string.tab_scenes)
+                    val tabs = listOf(R.string.tab_details, R.string.tab_scenes, R.string.tab_preview)
                     TabRow(selectedTabIndex = selectedTab) {
                         tabs.forEachIndexed { index, title ->
                             Tab(selected = selectedTab == index, onClick = { selectedTab = index }, text = { Text(stringResource(title)) })
@@ -105,6 +106,7 @@ fun EditorScreen(
                             onMove = { id, after -> showError(viewModel.moveScene(id, after)) },
                             modifier = Modifier.weight(1f),
                         )
+                        2 -> ScriptPlayer(script = history.present, modifier = Modifier.weight(1f))
                     }
                 }
             }
