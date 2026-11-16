@@ -56,6 +56,9 @@ class ScriptListViewModel @Inject constructor(
                     mutableGeneration.value = GenerationUiState()
                     onGenerated(stored.id)
                 }
+                is AiOutcome.Question -> mutableGeneration.update {
+                    it.copy(isWorking = false, message = "Add more detail to your idea: ${outcome.question.text}")
+                }
                 is AiOutcome.Rejected -> mutableGeneration.update { it.copy(isWorking = false, message = "Not allowed: ${outcome.reason}") }
                 is AiOutcome.Failed -> mutableGeneration.update { it.copy(isWorking = false, message = outcome.message) }
             }

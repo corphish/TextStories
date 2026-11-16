@@ -29,6 +29,9 @@ object ToolNames {
     const val REMOVE_SCENE = "remove_scene"
     const val MOVE_SCENE = "move_scene"
 
+    /** Not a script edit: ends the turn with a question for the user. Handled by the cloud backend, so it is not in [all]. */
+    const val ASK_USER = "ask_user"
+
     val all = listOf(UPDATE_PROPERTIES, ADD_SCENE, UPDATE_SCENE, REMOVE_SCENE, MOVE_SCENE)
 }
 
@@ -47,6 +50,15 @@ class ScriptToolbox(initial: Script) {
     /** Number of calls that changed the script. */
     var appliedCalls: Int = 0
         private set
+
+    /** A question the model asked the user instead of (or after) editing, or null. */
+    var question: AiQuestion? = null
+        private set
+
+    /** Records that the model asks the user [question]; the request then ends and the answer comes as the next message. */
+    fun recordQuestion(question: AiQuestion) {
+        this.question = question
+    }
 
     /** One plain-words line per call that changed the script, such as `Added message from Sam: "Hi"`, oldest first. */
     val appliedSummaries: List<String> get() = summaries

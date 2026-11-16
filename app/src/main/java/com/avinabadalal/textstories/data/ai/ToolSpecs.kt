@@ -114,10 +114,20 @@ internal object ToolSpecs {
         ),
     )
 
-    /** The tools as function declarations for inline cloud models. */
-    val tools: List<Tool> = listOf(
+    private val askUserSpec = ToolSpec(
+        ToolNames.ASK_USER,
+        "Ask the user ONE short question when an essential detail of the request is missing and guessing would likely be wrong.",
+        mapOf(
+            "question" to Field.Text("The question, one short sentence"),
+            "options" to Field.TextList("Up to 4 short suggested answers"),
+        ),
+        listOf("options"),
+    )
+
+    /** The tools as function declarations for inline cloud models; [allowQuestions] adds `ask_user`. */
+    fun tools(allowQuestions: Boolean): List<Tool> = listOf(
         Tool.functionDeclarations(
-            specs.map { spec ->
+            (if (allowQuestions) specs + askUserSpec else specs).map { spec ->
                 FunctionDeclaration(
                     name = spec.name,
                     description = spec.description,

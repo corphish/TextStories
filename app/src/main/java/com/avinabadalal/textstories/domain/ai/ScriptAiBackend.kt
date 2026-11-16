@@ -10,10 +10,11 @@ interface ScriptAiBackend {
     suspend fun isAvailable(): Boolean
 
     /**
-     * Carries out [prompt] by running tool calls on [toolbox].
+     * Carries out [prompt] by running tool calls on [toolbox]. If the model asks the user something instead, the
+     * question is recorded with [ScriptToolbox.recordQuestion].
      *
      * @return the model that actually did the work.
      * @throws Exception if the model fails or its tool calls cannot be applied.
      */
-    suspend fun run(prompt: String, toolbox: ScriptToolbox): AiRunInfo
+    suspend fun run(prompt: String, toolbox: ScriptToolbox, context: AiRequestContext): AiRunInfo
 }

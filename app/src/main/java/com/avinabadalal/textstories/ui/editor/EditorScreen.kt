@@ -3,7 +3,6 @@ package com.avinabadalal.textstories.ui.editor
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -37,7 +36,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.avinabadalal.textstories.R
-import com.avinabadalal.textstories.ui.ai.AiActivityPanel
 import com.avinabadalal.textstories.ui.player.ScriptPlayer
 import com.avinabadalal.textstories.ui.share.ShareDialog
 import kotlinx.coroutines.launch
@@ -55,6 +53,7 @@ fun EditorScreen(
     val history = state.history
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var showShareDialog by rememberSaveable { mutableStateOf(false) }
+    var showAiSheet by rememberSaveable { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(state.aiMessage) {
         state.aiMessage?.let {
@@ -95,16 +94,11 @@ fun EditorScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
             if (history != null) {
-                Column(Modifier.navigationBarsPadding().imePadding()) {
-                    if (state.aiSteps.isNotEmpty()) {
-                        AiActivityPanel(
-                            steps = state.aiSteps,
-                            onDismiss = if (state.isAiWorking) null else viewModel::hideAiSteps,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-                        )
-                    }
-                    AiPromptBar(isWorking = state.isAiWorking, onSend = viewModel::sendPrompt)
-                }
+                AiEntryBar(
+                    isWorking = state.isAiWorking,
+                    onClick = { showAiSheet = true },
+                    modifier = Modifier.navigationBarsPadding(),
+                )
             }
         },
     ) { padding ->
@@ -144,6 +138,15 @@ fun EditorScreen(
         }
     }
 
+    if (showAiSheet && history != null) {
+        AiChatSheet(
+            messages = state.chat,
+            steps = state.aiSteps,
+            isWorking = state.isAiWorking,
+            onSend = viewModel::sendPrompt,
+            onDismiss = { showAiSheet = false },
+        )
+    }
     if (showShareDialog && history != null) {
         ShareDialog(script = history.present, onDismiss = { showShareDialog = false })
     }

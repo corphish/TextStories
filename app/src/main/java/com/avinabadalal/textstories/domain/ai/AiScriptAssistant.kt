@@ -10,7 +10,21 @@ sealed interface AiOutcome {
      * @property script the changed script.
      * @property usedOnDevice true if the on-device model did the work, false if the cloud model did.
      */
-    data class Edited(val script: Script, val usedOnDevice: Boolean) : AiOutcome
+    data class Edited(val script: Script, val usedOnDevice: Boolean, val summaries: List<String> = emptyList()) : AiOutcome
+
+    /**
+     * The model needs an answer from the user before it can go on.
+     *
+     * @property question what to ask the user.
+     * @property script changes the model already made before asking, or null if it made none.
+     * @property summaries plain-words list of those changes.
+     */
+    data class Question(
+        val question: AiQuestion,
+        val script: Script?,
+        val usedOnDevice: Boolean,
+        val summaries: List<String> = emptyList(),
+    ) : AiOutcome
 
     /** The request or the generated content is not allowed, so nothing was changed. */
     data class Rejected(val reason: String) : AiOutcome
@@ -27,6 +41,12 @@ interface AiScriptAssistant {
 
     /**
      * Changes [script] according to the user's [prompt], reporting each stage through [onProgress] as it happens.
+     * [context] carries the earlier conversation and whether the model may ask a question back.
      */
-    suspend fun applyPrompt(prompt: String, script: Script, onProgress: (AiStep) -> Unit = {}): AiOutcome
+    suspend fun applyPrompt(
+        prompt: String,
+        script: Script,
+        context: AiRequestContext = AiRequestContext(),
+        onProgress: (AiStep) -> Unit = {},
+    ): AiOutcome
 }

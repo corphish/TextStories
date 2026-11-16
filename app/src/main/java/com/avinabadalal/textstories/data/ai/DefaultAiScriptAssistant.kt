@@ -1,6 +1,7 @@
 package com.avinabadalal.textstories.data.ai
 
 import com.avinabadalal.textstories.domain.ai.AiOutcome
+import com.avinabadalal.textstories.domain.ai.AiRequestContext
 import com.avinabadalal.textstories.domain.ai.AiRunInfo
 import com.avinabadalal.textstories.domain.ai.AiScriptAssistant
 import com.avinabadalal.textstories.domain.ai.AiStep
@@ -40,7 +41,12 @@ class DefaultAiScriptAssistant @Inject constructor(
     private val aiSettings: AiSettings,
 ) : AiScriptAssistant {
 
-    override suspend fun applyPrompt(prompt: String, script: Script, onProgress: (AiStep) -> Unit): AiOutcome {
+    override suspend fun applyPrompt(
+        prompt: String,
+        script: Script,
+        context: AiRequestContext,
+        onProgress: (AiStep) -> Unit,
+    ): AiOutcome {
         val request = prompt.trim()
         if (request.isEmpty()) return AiOutcome.Failed("Describe what you want first")
         if (request.length > MAX_PROMPT_LENGTH) return AiOutcome.Failed("The request is too long")
@@ -51,7 +57,7 @@ class DefaultAiScriptAssistant @Inject constructor(
         if (promptCheck is ModerationVerdict.Unsafe) return AiOutcome.Rejected(promptCheck.reason)
 
         var lastFailure: String? = null
-        for ((index, backend) in backendOrder(request, script).withIndex()) {
+        for ((index, backend) in backendOrder(request, script, context).withIndex()) {
             val stepId = "generate_$index"
             val planned = backend.plannedRun
             if (!backend.isAvailable()) {
@@ -61,7 +67,7 @@ class DefaultAiScriptAssistant @Inject constructor(
             onProgress(AiStep(stepId, AiStepKind.GENERATE, AiStepStatus.RUNNING, planned))
             val toolbox = ScriptToolbox(script)
             val actual: AiRunInfo = try {
-                backend.run(request, toolbox)
+                backend.run(request, toolbox, context)
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (_: PromptBlockedException) {
@@ -75,28 +81,47 @@ class DefaultAiScriptAssistant @Inject constructor(
                 onProgress(AiStep(stepId, AiStepKind.GENERATE, AiStepStatus.FAILED, planned, lastFailure))
                 continue
             }
-            if (toolbox.appliedCalls == 0) {
+            val question = toolbox.question
+            if (toolbox.appliedCalls == 0 && question == null) {
                 lastFailure = "The model made no changes"
                 onProgress(AiStep(stepId, AiStepKind.GENERATE, AiStepStatus.FAILED, actual, lastFailure))
                 continue
             }
             onProgress(AiStep(stepId, AiStepKind.GENERATE, AiStepStatus.DONE, actual))
-            onProgress(
-                AiStep("apply_tools", AiStepKind.APPLY_TOOLS, AiStepStatus.DONE, detail = toolbox.appliedSummaries.joinToString("\n")),
-            )
+            if (toolbox.appliedCalls > 0) {
+                onProgress(
+                    AiStep("apply_tools", AiStepKind.APPLY_TOOLS, AiStepStatus.DONE, detail = toolbox.appliedSummaries.joinToString("\n")),
+                )
+            }
 
-            val resultCheck = moderate(AiStepKind.CHECK_RESULT, "check_result", generatedText(script, toolbox.script), onProgress) { return it }
+            // The question is model output shown to the user, so it is checked like the generated story text.
+            val toCheck = listOfNotNull(generatedText(script, toolbox.script), question?.text, question?.options?.joinToString("\n"))
+            val resultCheck = moderate(AiStepKind.CHECK_RESULT, "check_result", toCheck.joinToString("\n"), onProgress) { return it }
             if (resultCheck is ModerationVerdict.Unsafe) {
                 return AiOutcome.Rejected("The generated story was not allowed: ${resultCheck.reason}")
             }
-            return AiOutcome.Edited(toolbox.script, usedOnDevice = backend === onDeviceBackend)
+            val usedOnDevice = backend === onDeviceBackend
+            return if (question != null) {
+                AiOutcome.Question(
+                    question,
+                    script = toolbox.script.takeIf { toolbox.appliedCalls > 0 },
+                    usedOnDevice = usedOnDevice,
+                    summaries = toolbox.appliedSummaries,
+                )
+            } else {
+                AiOutcome.Edited(toolbox.script, usedOnDevice, toolbox.appliedSummaries)
+            }
         }
         return AiOutcome.Failed(lastFailure ?: "No AI model is available right now")
     }
 
-    /** Backends to try, in order. */
-    private fun backendOrder(prompt: String, script: Script): List<ScriptAiBackend> {
-        val isShortEdit = script.scenes.isNotEmpty() && prompt.length <= aiSettings.current().shortEditMaxLength
+    /**
+     * Backends to try, in order. The on-device model cannot ask or answer questions, so it goes second when the
+     * user is answering one.
+     */
+    private fun backendOrder(prompt: String, script: Script, context: AiRequestContext): List<ScriptAiBackend> {
+        val isAnswer = context.history.lastOrNull()?.isQuestion == true
+        val isShortEdit = !isAnswer && script.scenes.isNotEmpty() && prompt.length <= aiSettings.current().shortEditMaxLength
         return if (isShortEdit) listOf(onDeviceBackend, cloudBackend) else listOf(cloudBackend, onDeviceBackend)
     }
 

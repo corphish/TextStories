@@ -4,6 +4,7 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.avinabadalal.textstories.domain.ai.AiOutcome
+import com.avinabadalal.textstories.domain.ai.AiRequestContext
 import com.avinabadalal.textstories.domain.ai.AiScriptAssistant
 import com.avinabadalal.textstories.domain.ai.AiStep
 import com.avinabadalal.textstories.domain.ai.withStep
@@ -29,8 +30,9 @@ import kotlinx.coroutines.launch
  * @property history the script with its undo/redo history; null until the script is loaded.
  * @property notFound true if the script does not exist.
  * @property isAiWorking true while an AI request runs.
- * @property aiMessage the outcome of the last AI request to show once, or null.
- * @property aiSteps the stages of the latest AI request, empty if none or hidden.
+ * @property aiMessage a message to show once, such as a failed save, or null.
+ * @property aiSteps the stages of the AI request that is running or ran last.
+ * @property chat the conversation with the AI for this editing session, oldest first. It is kept in memory only.
  */
 data class EditorUiState(
     val history: ScriptHistory? = null,
@@ -38,6 +40,7 @@ data class EditorUiState(
     val isAiWorking: Boolean = false,
     val aiMessage: String? = null,
     val aiSteps: List<AiStep> = emptyList(),
+    val chat: List<AiChatMessage> = emptyList(),
 )
 
 /** Edits one script. Every change is saved immediately and recorded for undo/redo. */
@@ -52,8 +55,13 @@ class EditorViewModel @Inject constructor(
 
     private var loadedScriptId: String? = null
 
+    private var nextMessageId = 0L
+
     private companion object {
         const val TAG = "EditorViewModel"
+
+        /** Most earlier chat messages replayed to the model, so the prompt stays small. */
+        const val MAX_CONTEXT_MESSAGES = 12
     }
 
     /** Loads the script with [scriptId] once; later calls with the same id do nothing. */
@@ -94,38 +102,52 @@ class EditorViewModel @Inject constructor(
     }
 
     /**
-     * Asks the AI to change the script according to [prompt]. A successful change is applied immediately as one
-     * undoable step and [onEdited] is called; rejections and failures are reported through [EditorUiState.aiMessage].
+     * Sends [prompt] to the AI as the next message of the conversation. The earlier messages that are in context
+     * are replayed to the model together with the current script. A change is applied immediately as one undoable
+     * step; a question from the model is shown with its suggested answers, and the answer is sent as the next prompt.
      */
-    fun sendPrompt(prompt: String, onEdited: () -> Unit) {
+    fun sendPrompt(prompt: String) {
         val history = mutableState.value.history ?: return
-        if (mutableState.value.isAiWorking) return
-        mutableState.update { it.copy(isAiWorking = true, aiMessage = null, aiSteps = emptyList()) }
+        val request = prompt.trim()
+        if (request.isEmpty() || mutableState.value.isAiWorking) return
+        val userMessage = AiChatMessage(nextMessageId++, isUser = true, text = request)
+        val turns = mutableState.value.chat.filter { it.inContext }.takeLast(MAX_CONTEXT_MESSAGES).map { it.toTurn() }
+        mutableState.update { it.copy(isAiWorking = true, aiSteps = emptyList(), chat = it.chat + userMessage) }
         viewModelScope.launch {
-            val message = when (val outcome = aiScriptAssistant.applyPrompt(prompt, history.present) { step ->
+            val outcome = aiScriptAssistant.applyPrompt(request, history.present, AiRequestContext(turns, allowQuestions = true)) { step ->
                 mutableState.update { it.copy(aiSteps = it.aiSteps.withStep(step)) }
-            }) {
-                is AiOutcome.Edited -> {
-                    // The user may have edited while the AI worked; the AI result then replaces those edits only
-                    // if the script did not change meanwhile.
-                    if (mutableState.value.history?.present != history.present) {
-                        "The script changed while the AI was working, so its result was dropped."
-                    } else {
-                        edit { Result.success(outcome.script) }
-                        onEdited()
-                        if (outcome.usedOnDevice) "Done on this device" else "Done"
-                    }
-                }
-                is AiOutcome.Rejected -> "Not allowed: ${outcome.reason}"
-                is AiOutcome.Failed -> outcome.message
             }
-            mutableState.update { it.copy(isAiWorking = false, aiMessage = message) }
+            // The user may have edited while the AI worked; its result is only applied if the script is unchanged.
+            val isStale = mutableState.value.history?.present != history.present
+            val reply = when {
+                outcome is AiOutcome.Rejected -> AiChatMessage(nextMessageId++, false, "Not allowed: ${outcome.reason}", AiChatKind.ERROR, inContext = false)
+                outcome is AiOutcome.Failed -> AiChatMessage(nextMessageId++, false, outcome.message, AiChatKind.ERROR, inContext = false)
+                isStale -> AiChatMessage(
+                    nextMessageId++, false, "The script changed while the AI was working, so its result was dropped.",
+                    AiChatKind.ERROR, inContext = false,
+                )
+                outcome is AiOutcome.Edited -> {
+                    edit { Result.success(outcome.script) }
+                    AiChatMessage(
+                        nextMessageId++, false, if (outcome.usedOnDevice) "Done on this device" else "Done",
+                        AiChatKind.CHANGES, details = outcome.summaries,
+                    )
+                }
+                outcome is AiOutcome.Question -> {
+                    outcome.script?.let { changed -> edit { Result.success(changed) } }
+                    AiChatMessage(
+                        nextMessageId++, false, outcome.question.text, AiChatKind.QUESTION,
+                        options = outcome.question.options, details = outcome.summaries,
+                    )
+                }
+                else -> error("Unhandled outcome $outcome")
+            }
+            mutableState.update { state ->
+                // A rejected or failed request is not replayed to the model either.
+                val chat = if (reply.inContext) state.chat else state.chat.map { if (it.id == userMessage.id) it.copy(inContext = false) else it }
+                state.copy(isAiWorking = false, chat = chat + reply)
+            }
         }
-    }
-
-    /** Hides the AI activity of the latest request. */
-    fun hideAiSteps() {
-        mutableState.update { it.copy(aiSteps = emptyList()) }
     }
 
     /** Marks the current [EditorUiState.aiMessage] as shown. */

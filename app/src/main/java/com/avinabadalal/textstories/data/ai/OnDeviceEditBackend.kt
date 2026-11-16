@@ -1,6 +1,7 @@
 package com.avinabadalal.textstories.data.ai
 
 import android.util.Log
+import com.avinabadalal.textstories.domain.ai.AiRequestContext
 import com.avinabadalal.textstories.domain.ai.AiRunInfo
 import com.avinabadalal.textstories.domain.ai.AiRuntime
 import com.avinabadalal.textstories.domain.ai.ScriptAiBackend
@@ -39,8 +40,8 @@ class OnDeviceEditBackend @Inject constructor(
 
     override suspend fun isAvailable(): Boolean = onDeviceModelManager.isAvailable(aiSettings.onDeviceEditOption())
 
-    override suspend fun run(prompt: String, toolbox: ScriptToolbox): AiRunInfo {
-        val response = model.generateContent(AiPrompts.compactUserTurn(prompt, toolbox.script))
+    override suspend fun run(prompt: String, toolbox: ScriptToolbox, context: AiRequestContext): AiRunInfo {
+        val response = model.generateContent(AiPrompts.compactUserTurn(prompt, toolbox.script, context.history))
         val answer = checkNotNull(response.text) { "Empty response" }
         val calls = try {
             ToolSpecs.parseCalls(parseJson(answer))
