@@ -1,6 +1,7 @@
 package com.avinabadalal.textstories
 
 import android.app.Application
+import com.avinabadalal.textstories.data.ai.OnDeviceModelManager
 import com.avinabadalal.textstories.data.script.ScriptSyncer
 import com.google.firebase.Firebase
 import com.google.firebase.appcheck.appCheck
@@ -14,7 +15,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 /**
- * Application entry point; hosts the Hilt dependency graph, initializes Firebase and starts script sync.
+ * Application entry point; hosts the Hilt dependency graph, initializes Firebase, starts script sync and
+ * downloads the on-device AI model.
  *
  * App Check uses the debug provider: the app is not distributed through Google Play, so Play Integrity
  * cannot attest it. The debug token printed in Logcat must be registered in the Firebase console.
@@ -25,6 +27,9 @@ class TextStoriesApplication : Application() {
     @Inject
     lateinit var scriptSyncer: ScriptSyncer
 
+    @Inject
+    lateinit var onDeviceModelManager: OnDeviceModelManager
+
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     override fun onCreate() {
@@ -32,5 +37,6 @@ class TextStoriesApplication : Application() {
         Firebase.initialize(this)
         Firebase.appCheck.installAppCheckProviderFactory(DebugAppCheckProviderFactory.getInstance())
         applicationScope.launch { scriptSyncer.run() }
+        applicationScope.launch { onDeviceModelManager.downloadIfNeeded() }
     }
 }

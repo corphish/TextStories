@@ -1,0 +1,52 @@
+package com.avinabadalal.textstories.data.ai
+
+import com.google.firebase.Firebase
+import com.google.firebase.ai.GenerativeModel
+import com.google.firebase.ai.InferenceMode
+import com.google.firebase.ai.OnDeviceConfig
+import com.google.firebase.ai.ai
+import com.google.firebase.ai.type.GenerativeBackend
+import com.google.firebase.ai.type.PublicPreviewAPI
+import com.google.firebase.ai.type.Schema
+import com.google.firebase.ai.type.Tool
+import com.google.firebase.ai.type.content
+import com.google.firebase.ai.type.generationConfig
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/** Creates the Firebase AI Logic models: cloud models with tools, and hybrid models with structured JSON output. */
+@OptIn(PublicPreviewAPI::class)
+@Singleton
+class AiModels @Inject constructor() {
+
+    private val ai get() = Firebase.ai(backend = GenerativeBackend.googleAI())
+
+    /** A cloud-only model that can call [tools]; on-device models cannot use tools. */
+    fun cloudWithTools(systemInstruction: String, tools: List<Tool>): GenerativeModel = ai.generativeModel(
+        modelName = AiConfig.CLOUD_MODEL,
+        generationConfig = generationConfig { temperature = CREATIVE_TEMPERATURE },
+        tools = tools,
+        systemInstruction = content { text(systemInstruction) },
+        onDeviceConfig = OnDeviceConfig(mode = InferenceMode.ONLY_IN_CLOUD),
+    )
+
+    /**
+     * A model that answers with JSON matching [schema], running in the given inference [mode].
+     * With [InferenceMode.PREFER_ON_DEVICE] or [InferenceMode.PREFER_IN_CLOUD] the other side is the fallback.
+     */
+    fun structured(systemInstruction: String, schema: Schema, mode: InferenceMode): GenerativeModel = ai.generativeModel(
+        modelName = AiConfig.CLOUD_LITE_MODEL,
+        generationConfig = generationConfig {
+            responseMimeType = "application/json"
+            responseSchema = schema
+            temperature = PRECISE_TEMPERATURE
+        },
+        systemInstruction = content { text(systemInstruction) },
+        onDeviceConfig = OnDeviceConfig(mode = mode),
+    )
+
+    private companion object {
+        const val CREATIVE_TEMPERATURE = 0.9f
+        const val PRECISE_TEMPERATURE = 0.2f
+    }
+}
