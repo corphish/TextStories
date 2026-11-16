@@ -45,7 +45,7 @@ Script edits are exposed as tools (`update_properties`, `add_scene`, `update_sce
 
 - The cloud model calls the tools through function calling. Every tool result, or error, goes back to the model, which can correct a call or continue with more (for example, add the messages after it set the participants). It can also call `ask_user` to put a question to the user.
 - Conversation context is sent as a text transcript on every turn, together with the current script, so manual edits and undo never leave the model with a stale script. Only the last 12 messages are sent, and rejected or failed requests are left out.
-- The on-device model is single-turn and cannot call tools, so it only gets the last few messages as plain text. When the user is answering a question, the cloud model goes first.
+- The on-device model is single-turn and cannot call tools, so it only gets the last few messages as plain text and is told to answer with a JSON list of tool calls (it can also ask a question). Small models are not fully reliable, so each attempt has a time limit, a bad answer gets one stricter retry, the calls are checked on a scratch copy first, and the cloud model takes over if it still fails. When the user is answering a question, the cloud model goes first.
 - The on-device model cannot call functions, so it answers with structured JSON that lists the same tool calls, which are then run through the same tools.
 - Flow: prompt -> moderation -> model -> tool calls on a copy of the script -> moderation of the generated text -> applied to the UI.
 

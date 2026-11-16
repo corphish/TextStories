@@ -64,6 +64,17 @@ class AiModels @Inject constructor(
         onDeviceConfig = if (onDeviceModel == null) OnDeviceConfig(mode = mode) else OnDeviceConfig(mode = mode, modelOption = onDeviceModel),
     )
 
+    /**
+     * A model that answers with free text in the given inference [mode]. Used for the small on-device model, which
+     * does not reliably honour a response schema and answers more reliably when it is only told the format.
+     */
+    fun plain(systemInstruction: String, mode: InferenceMode, onDeviceModel: OnDeviceModelOption? = null): GenerativeModel = ai.generativeModel(
+        modelName = aiSettings.current().cloudLiteModel,
+        generationConfig = generationConfig { temperature = PRECISE_TEMPERATURE },
+        systemInstruction = content { text(systemInstruction) },
+        onDeviceConfig = if (onDeviceModel == null) OnDeviceConfig(mode = mode) else OnDeviceConfig(mode = mode, modelOption = onDeviceModel),
+    )
+
     private companion object {
         const val CREATIVE_TEMPERATURE = 0.9f
         const val PRECISE_TEMPERATURE = 0.2f

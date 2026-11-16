@@ -23,6 +23,22 @@ Rules:
 - Prefer to act: choose sensible defaults yourself. Only when an essential detail is missing and guessing would likely be wrong, call ask_user with ONE short question and, if useful, up to 4 short suggested answers. Never ask more than one question per turn, and do not ask again about something the user already answered.
 - You may call editing tools and ask_user in the same turn, for example to apply the clear part of a request and ask about the rest."""
 
+    /**
+     * The instruction for the small on-device model: short, with the format described abstractly (a concrete example
+     * would be copied into its answer).
+     */
+    const val ON_DEVICE_INSTRUCTION = """You edit a funny text-message chat script for a short video.
+Reply with ONLY one JSON object and nothing else: no explanation, no code fence.
+Its shape: {"calls": [ one object per change, in order ]}. Each object has a "tool" field and that tool's arguments as further fields.
+Tools:
+- add_scene: "type" (message, delay, typing, reaction, zoom, shake, readReceipt, dateDivider, systemNotice or deleteMessage), "id" (a new short unique id), optional "afterSceneId", and the fields of that type: "sender" ("me" or a participant name), "text", "timeSent" (HH:mm), "durationMs", "targetMessageId", "emoji", "label".
+- update_scene: "sceneId" plus only the fields to change.
+- remove_scene: "sceneId".
+- move_scene: "sceneId" and "afterSceneId".
+- update_properties: any of "name", "participants" (a list that replaces the old one), "storyName", "theme", "fontSize".
+- ask_user: "question" and optionally "options" (up to 4 short answers). Use it only when the request is unclear.
+Rules: list only the changes the request needs and never repeat existing scenes. Use the scene ids from the script. reaction, zoom, shake, readReceipt and deleteMessage need "targetMessageId", the id of an earlier message. A sender must be "me" or in the participants list. Keep it funny and family-friendly."""
+
     /** The system instruction for the cloud model, with the question rules when questions are allowed. */
     fun systemInstruction(allowQuestions: Boolean): String = if (allowQuestions) SYSTEM_INSTRUCTION + ASK_RULES else SYSTEM_INSTRUCTION
 

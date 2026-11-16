@@ -1,5 +1,6 @@
 package com.avinabadalal.textstories.data.ai
 
+import com.avinabadalal.textstories.domain.ai.AiQuestion
 import com.avinabadalal.textstories.domain.ai.ToolCall
 import com.avinabadalal.textstories.domain.ai.ToolNames
 import com.google.firebase.ai.type.FunctionDeclaration
@@ -12,6 +13,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
@@ -157,29 +159,9 @@ internal object ToolSpecs {
         ),
     )
 
-    private val callFields: Map<String, Schema> = buildMap {
-        put("tool", Schema.enumeration(ToolNames.all, "The tool to run"))
-        put("type", Schema.enumeration(sceneTypes, "Scene type (add_scene)"))
-        put("id", idField.toSchema())
-        put("sceneId", idField.toSchema())
-        put("afterSceneId", afterField.toSchema())
-        sceneFields.forEach { (name, field) -> put(name, field.toSchema()) }
-        propertyFields.forEach { (name, field) -> put(name, field.toSchema()) }
-    }
-
-    /** A schema for `{ "calls": [ { "tool": ..., ...arguments } ] }`, used by models that cannot call functions. */
-    val callsSchema: Schema = Schema.obj(
-        mapOf(
-            "calls" to Schema.array(
-                Schema.obj(callFields, optionalProperties = callFields.keys.filter { it != "tool" }),
-                "The tool calls to run, in order",
-            ),
-        ),
-    )
-
     /**
-     * Reads the tool calls out of a model answer. A small on-device model does not always follow [callsSchema], so
-     * these shapes are accepted: `{"calls": [...]}`, a bare array of calls, or a single call object. A call whose
+     * Reads the tool calls out of a model answer. A small on-device model does not always follow the requested
+     * format, so these shapes are accepted: `{"calls": [...]}`, a bare array of calls, or a single call object. A call whose
      * "tool" is a scene type such as `delay` is read as `add_scene` of that type.
      *
      * @throws IllegalStateException if the answer holds no usable call.
@@ -196,10 +178,21 @@ internal object ToolSpecs {
             val tool = call["tool"]?.jsonPrimitive?.content ?: error("A tool call has no \"tool\"")
             val args = call.filterKeys { it != "tool" }
             when {
-                tool in ToolNames.all -> ToolCall(tool, JsonObject(args))
+                tool in ToolNames.all || tool == ToolNames.ASK_USER -> ToolCall(tool, JsonObject(args))
                 tool in sceneTypes -> ToolCall(ToolNames.ADD_SCENE, JsonObject(args + ("type" to JsonPrimitive(tool))))
                 else -> error("Unknown tool \"$tool\"")
             }
         }
     }
+
+    /** Reads the question out of the arguments of an `ask_user` call, or null if it has none. */
+    fun parseQuestion(args: JsonObject): AiQuestion? {
+        val text = args["question"]?.jsonPrimitive?.contentOrNull?.trim().orEmpty()
+        if (text.isEmpty()) return null
+        val options = (args["options"] as? JsonArray)?.mapNotNull { it.jsonPrimitive.contentOrNull?.trim() }
+            ?.filter { it.isNotEmpty() }?.take(MAX_OPTIONS).orEmpty()
+        return AiQuestion(text, options)
+    }
+
+    private const val MAX_OPTIONS = 4
 }
