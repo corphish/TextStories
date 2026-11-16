@@ -2,6 +2,7 @@ package com.avinabadalal.textstories.ui.ai
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,9 +15,15 @@ import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.avinabadalal.textstories.R
 import com.avinabadalal.textstories.domain.ai.AiRunInfo
@@ -26,21 +33,62 @@ import com.avinabadalal.textstories.domain.ai.AiStepKind
 import com.avinabadalal.textstories.domain.ai.AiStepStatus
 
 /**
- * Shows how an AI request is handled: every stage with its status, the model that did it, whether it ran
- * on the device or in the cloud, and what was changed.
+ * Shows how an AI request is handled in one line: the action that is running now (or the result when it is
+ * finished), with the runtime and model. Tapping it expands every stage with its status, the model that did it
+ * and the changes that were applied.
  *
- * @param onDismiss hides the panel; null to show no hide button.
+ * @param onDismiss hides the panel (offered in the expanded view); null to offer no hide button.
  */
 @Composable
 fun AiActivityPanel(steps: List<AiStep>, modifier: Modifier = Modifier, onDismiss: (() -> Unit)? = null) {
-    OutlinedCard(modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.ai_activity), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val current = steps.lastOrNull { it.status == AiStepStatus.RUNNING } ?: steps.lastOrNull() ?: return
+    OutlinedCard(modifier.fillMaxWidth().clickable { expanded = !expanded }) {
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                StatusIcon(current.status)
+                Text(
+                    currentLine(steps, current),
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(if (expanded) "▲" else "▼", style = MaterialTheme.typography.labelSmall)
+            }
+            if (expanded) {
+                steps.forEach { StepRow(it) }
                 if (onDismiss != null) TextButton(onClick = onDismiss) { Text(stringResource(R.string.hide)) }
             }
-            steps.forEach { StepRow(it) }
         }
+    }
+}
+
+/** The single line shown while collapsed: the running action, or the outcome once nothing is running. */
+@Composable
+private fun currentLine(steps: List<AiStep>, current: AiStep): String {
+    val finished = steps.none { it.status == AiStepStatus.RUNNING }
+    if (finished && current.kind == AiStepKind.CHECK_RESULT && current.status == AiStepStatus.DONE) {
+        val changes = steps.firstOrNull { it.kind == AiStepKind.APPLY_TOOLS }?.detail?.lines()?.size ?: 0
+        return pluralStringResource(R.plurals.ai_done_changes, changes, changes)
+    }
+    val title = stringResource(current.kind.title)
+    val run = current.run?.let { " · " + runLabel(it) }.orEmpty()
+    val detail = if (current.status == AiStepStatus.FAILED || current.status == AiStepStatus.SKIPPED) {
+        current.detail?.let { " · $it" }.orEmpty()
+    } else {
+        ""
+    }
+    return title + run + detail
+}
+
+@Composable
+private fun StatusIcon(status: AiStepStatus) {
+    when (status) {
+        AiStepStatus.RUNNING -> CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+        AiStepStatus.DONE -> Text("✓", color = MaterialTheme.colorScheme.primary)
+        AiStepStatus.FAILED -> Text("✗", color = MaterialTheme.colorScheme.error)
+        AiStepStatus.SKIPPED -> Text("–", color = MaterialTheme.colorScheme.outline)
     }
 }
 
@@ -48,12 +96,7 @@ fun AiActivityPanel(steps: List<AiStep>, modifier: Modifier = Modifier, onDismis
 private fun StepRow(step: AiStep) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            when (step.status) {
-                AiStepStatus.RUNNING -> CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                AiStepStatus.DONE -> Text("✓", color = MaterialTheme.colorScheme.primary)
-                AiStepStatus.FAILED -> Text("✗", color = MaterialTheme.colorScheme.error)
-                AiStepStatus.SKIPPED -> Text("–", color = MaterialTheme.colorScheme.outline)
-            }
+            StatusIcon(step.status)
             Text(stringResource(step.kind.title), style = MaterialTheme.typography.bodyMedium)
         }
         step.run?.let { RunChip(it) }

@@ -1,6 +1,7 @@
 package com.avinabadalal.textstories.ui.player
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,8 +34,14 @@ fun ChatView(script: Script, state: PlaybackState, modifier: Modifier = Modifier
     val colors = script.chatColors()
     val listState = rememberLazyListState()
     val rowCount = state.entries.size + if (state.typingSender != null) 1 else 0
-    LaunchedEffect(rowCount) {
-        if (rowCount > 0) listState.animateScrollToItem(rowCount - 1)
+    // Keyed on the playback position too: a typing indicator is replaced by a taller message, or a reaction makes
+    // the last bubble taller, without the row count changing, and the list still has to follow to the bottom.
+    LaunchedEffect(rowCount, state.position, state.typingSender) {
+        if (rowCount > 0) {
+            listState.animateScrollToItem(rowCount - 1)
+            // Then scroll as far as the content allows, so a tall last bubble ends up fully visible.
+            listState.scrollBy(SCROLL_TO_END_PX)
+        }
     }
 
     Column(modifier.background(colors.background)) {
@@ -90,3 +97,6 @@ private fun CenteredLabel(text: String, colors: ChatColors, weight: FontWeight) 
         modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
     )
 }
+
+/** More than any chat is tall; scrolling by it stops at the end of the content. */
+private const val SCROLL_TO_END_PX = 1_000_000f
