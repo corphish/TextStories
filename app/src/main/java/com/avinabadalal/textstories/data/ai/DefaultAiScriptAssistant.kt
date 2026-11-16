@@ -71,7 +71,7 @@ class DefaultAiScriptAssistant @Inject constructor(
                 onProgress(AiStep(stepId, AiStepKind.GENERATE, AiStepStatus.FAILED, planned, "Blocked by the safety filter"))
                 return AiOutcome.Rejected("The response was blocked by the safety filter")
             } catch (failure: Exception) {
-                lastFailure = failure.message ?: failure.toString()
+                lastFailure = failure.toUserMessage()
                 onProgress(AiStep(stepId, AiStepKind.GENERATE, AiStepStatus.FAILED, planned, lastFailure))
                 continue
             }

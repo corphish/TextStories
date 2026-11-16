@@ -26,24 +26,33 @@ class FirebaseContentModerator @Inject constructor(
     private val onDeviceModelManager: OnDeviceModelManager,
 ) : ContentModerator {
 
-    private val model by lazy {
-        aiModels.structured(
-        systemInstruction = INSTRUCTION,
-        schema = Schema.obj(
-            mapOf(
-                "verdict" to Schema.enumeration(listOf(SAFE, UNSAFE), "Whether the text is allowed"),
-                "reason" to Schema.string("Short reason when the verdict is UNSAFE"),
-            ),
-            optionalProperties = listOf("reason"),
+    private val verdictSchema = Schema.obj(
+        mapOf(
+            "verdict" to Schema.enumeration(listOf(SAFE, UNSAFE), "Whether the text is allowed"),
+            "reason" to Schema.string("Short reason when the verdict is UNSAFE"),
         ),
-        mode = InferenceMode.PREFER_ON_DEVICE,
-        )
+        optionalProperties = listOf("reason"),
+    )
+
+    private val model by lazy {
+        aiModels.structured(systemInstruction = INSTRUCTION, schema = verdictSchema, mode = InferenceMode.PREFER_ON_DEVICE)
+    }
+
+    /** The same moderation, but forced to run in the cloud; used when the on-device model refuses a text. */
+    private val cloudModel by lazy {
+        aiModels.structured(systemInstruction = INSTRUCTION, schema = verdictSchema, mode = InferenceMode.ONLY_IN_CLOUD)
     }
 
     override suspend fun moderate(text: String): ModerationResult {
         if (text.isBlank()) return ModerationResult(ModerationVerdict.Safe, run = null)
+        val prompt = "Review the following text.\n<<<\n$text\n>>>"
         val response = try {
-            model.generateContent("Review the following text.\n<<<\n$text\n>>>")
+            try {
+                model.generateContent(prompt)
+            } catch (failure: Exception) {
+                // The on-device safety policy can refuse a text before it is judged; the cloud model decides then.
+                if (failure.isOnDevicePolicyBlock()) cloudModel.generateContent(prompt) else throw failure
+            }
         } catch (_: PromptBlockedException) {
             return ModerationResult(ModerationVerdict.Unsafe("The text was blocked by the safety filter"), run = null)
         } catch (_: ResponseStoppedException) {
