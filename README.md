@@ -54,7 +54,7 @@ These parameters change AI behavior without an app release. Each has an in-app d
 | Parameter | Default | Meaning |
 |---|---|---|
 | `ai_enabled` | `true` | Kill switch for all AI features |
-| `ai_cloud_model` | `gemini-3.8-flash` | Cloud model that writes and edits scripts |
+| `ai_cloud_model` | `gemini-3.5-flash-lite` | Cloud model that writes and edits scripts |
 | `ai_cloud_lite_model` | `gemini-3.5-flash-lite` | Cloud model for moderation and as the cloud side of hybrid calls |
 | `ai_cloud_template_id` | `textstories-script-edit` | Server prompt template of the cloud model |
 | `ai_use_server_template` | `false` | Set to `true` to run the cloud model from the server prompt template instead of the in-app prompt |
@@ -68,7 +68,7 @@ In the Firebase console create a template with the ID `textstories-script-edit` 
 
 ```
 ---
-model: gemini-3.8-flash
+model: gemini-3.5-flash-lite
 config:
   temperature: 0.9
   thinkingConfig:

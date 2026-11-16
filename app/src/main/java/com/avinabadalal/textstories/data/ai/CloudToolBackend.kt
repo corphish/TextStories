@@ -100,7 +100,7 @@ class CloudToolBackend @Inject constructor(
             }
             if (results.all { it.second.isSuccess }) return runInfo
             response = send(
-                content(role = "function") {
+                content(role = "user") {
                     results.forEach { (name, result) ->
                         val body = result.fold(
                             onSuccess = { JsonObject(mapOf("result" to JsonPrimitive(it))) },
