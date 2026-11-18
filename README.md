@@ -42,7 +42,7 @@ Making a believable fake-chat video normally means typing every message by hand 
 
 Other Firebase products: **App Check** (`TextStoriesApplication.kt`), **Remote Config** (`data/ai/AiSettings.kt`), **Authentication** (`data/auth/`), **Firestore** (`data/remote/`, `data/script/`).
 
-Script edits are exposed as tools (`update_properties`, `add_scene`, `update_scene`, `remove_scene`, `move_scene`), the same operations the UI uses.
+Script edits are exposed as tools (`update_properties`, `add_scene`, `update_scene`, `remove_scene`, `move_scene`, `rename_participant`), the same operations the UI uses.
 
 - The cloud model calls the tools through function calling. Every tool result, or error, goes back to the model, which can correct a call or continue with more (for example, add the messages after it set the participants). It can also call `ask_user` to put a question to the user.
 - Conversation context is sent as a text transcript on every turn, together with the current script, so manual edits and undo never leave the model with a stale script. Only the last 12 messages are sent, and rejected or failed requests are left out.
@@ -83,6 +83,7 @@ tools:
   - name: update_scene
   - name: remove_scene
   - name: move_scene
+  - name: rename_participant
   - name: ask_user
 ---
 {{role "system"}}
