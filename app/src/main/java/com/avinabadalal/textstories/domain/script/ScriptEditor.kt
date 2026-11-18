@@ -47,6 +47,31 @@ object ScriptEditor {
     }
 
     /**
+     * Renames the participant [from] to [to] everywhere: in the participants list and as the sender of every scene.
+     * In a personal chat named after the participant, the chat name changes too. Fails if [from] is not a participant
+     * or [to] is already one (or is blank or `me`).
+     */
+    fun renameParticipant(script: Script, from: String, to: String): Result<Script> = script.edit {
+        val newName = to.trim()
+        require(from in participants) { "'$from' is not a participant. Participants: ${participants.joinToString().ifEmpty { "none" }}" }
+        require(newName.isNotEmpty() && newName != Script.ME) { "The new name must not be blank or '${Script.ME}'" }
+        require(newName == from || newName !in participants) { "'$newName' is already a participant" }
+        fun String.renamed() = if (this == from) newName else this
+        copy(
+            name = if (!isGroupChat && name == from) newName else name,
+            participants = participants.map { it.renamed() },
+            scenes = scenes.map { scene ->
+                when (scene) {
+                    is Scene.Message -> scene.copy(sender = scene.sender.renamed())
+                    is Scene.Typing -> scene.copy(sender = scene.sender.renamed())
+                    is Scene.Reaction -> scene.copy(sender = scene.sender.renamed())
+                    else -> scene
+                }
+            },
+        )
+    }
+
+    /**
      * Inserts [scene] after the scene with id [afterSceneId], or at the end when it is null.
      * Fails if [afterSceneId] does not exist.
      */
