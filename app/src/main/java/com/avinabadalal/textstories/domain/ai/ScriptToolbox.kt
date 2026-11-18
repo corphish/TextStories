@@ -1,6 +1,7 @@
 package com.avinabadalal.textstories.domain.ai
 
 import com.avinabadalal.textstories.domain.script.ChatTheme
+import com.avinabadalal.textstories.domain.script.InvalidScriptEditException
 import com.avinabadalal.textstories.domain.script.Scene
 import com.avinabadalal.textstories.domain.script.Script
 import com.avinabadalal.textstories.domain.script.ScriptCodec
@@ -28,11 +29,12 @@ object ToolNames {
     const val UPDATE_SCENE = "update_scene"
     const val REMOVE_SCENE = "remove_scene"
     const val MOVE_SCENE = "move_scene"
+    const val RENAME_PARTICIPANT = "rename_participant"
 
     /** Not a script edit: ends the turn with a question for the user. Handled by the cloud backend, so it is not in [all]. */
     const val ASK_USER = "ask_user"
 
-    val all = listOf(UPDATE_PROPERTIES, ADD_SCENE, UPDATE_SCENE, REMOVE_SCENE, MOVE_SCENE)
+    val all = listOf(UPDATE_PROPERTIES, ADD_SCENE, UPDATE_SCENE, REMOVE_SCENE, MOVE_SCENE, RENAME_PARTICIPANT)
 }
 
 /**
@@ -72,7 +74,12 @@ class ScriptToolbox(initial: Script) {
     fun execute(call: ToolCall): Result<String> = runCatching {
         val before = script
         val edited = when (call.name) {
-            ToolNames.UPDATE_PROPERTIES -> ScriptEditor.updateProperties(script, call.args.toPropertyChanges())
+            ToolNames.UPDATE_PROPERTIES -> ScriptEditor.updateProperties(script, call.args.toPropertyChanges()).withParticipantHint()
+            ToolNames.RENAME_PARTICIPANT -> ScriptEditor.renameParticipant(
+                script,
+                call.args.requireString("from"),
+                call.args.requireString("to"),
+            )
             ToolNames.ADD_SCENE -> ScriptEditor.addScene(script, newScene(call.args), call.args.string("afterSceneId"))
             ToolNames.UPDATE_SCENE -> ScriptEditor.updateScene(script, updatedScene(call.args))
             ToolNames.REMOVE_SCENE -> ScriptEditor.removeScene(script, call.args.sceneId())
@@ -85,6 +92,21 @@ class ScriptToolbox(initial: Script) {
         val summary = describeToolCall(call, before, edited)
         summaries += summary
         summary
+    }
+
+    /**
+     * Scenes keep the sender names they have, so replacing the participants list can leave scenes with an unknown
+     * sender. Tells the model what to do instead.
+     */
+    private fun Result<Script>.withParticipantHint(): Result<Script> = recoverCatching { failure ->
+        if (failure is InvalidScriptEditException && failure.issues.any { it.message.startsWith("Unknown sender") }) {
+            throw IllegalStateException(
+                "${failure.message}. Scenes keep their sender names: use rename_participant to rename a participant, " +
+                    "and remove or edit the scenes of a participant before dropping them from the list",
+                failure,
+            )
+        }
+        throw failure
     }
 
     private fun newScene(args: JsonObject): Scene {
@@ -121,10 +143,23 @@ class ScriptToolbox(initial: Script) {
         ourChatBubbleBackgroundColor = string("ourChatBubbleBackgroundColor"),
         theirChatBubbleForegroundColor = string("theirChatBubbleForegroundColor"),
         theirChatBubbleBackgroundColor = string("theirChatBubbleBackgroundColor"),
-        participants = (this["participants"] as? JsonArray)?.map { it.jsonPrimitive.content },
+        participants = participantNames(),
         storyName = string("storyName"),
         fontSize = this["fontSize"]?.takeIf { it !is JsonNull }?.jsonPrimitive?.let { it.intOrNull ?: it.doubleOrNull?.toInt() },
     )
+
+    /**
+     * The participants argument as a list of names. A model may send a list, or one string such as "Sam, Alex";
+     * blank entries are dropped.
+     */
+    private fun JsonObject.participantNames(): List<String>? {
+        val names = when (val value = this["participants"]) {
+            is JsonArray -> value.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
+            is JsonPrimitive -> if (value is JsonNull) return null else value.content.split(',')
+            else -> return null
+        }
+        return names.map { it.trim() }.filter { it.isNotEmpty() }
+    }
 
     /** The scene field arguments, with null values dropped and numbers written by a model as `1000.0` made whole. */
     private fun JsonObject.sceneFields(): Map<String, JsonElement> = entries

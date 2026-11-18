@@ -20,6 +20,7 @@ internal fun describeToolCall(call: ToolCall, before: Script, after: Script): St
         val first = removed.firstOrNull()?.describe() ?: "a scene"
         "Removed $first" + if (removed.size > 1) " and ${removed.size - 1} related" else ""
     }
+    ToolNames.RENAME_PARTICIPANT -> "Renamed ${call.args["from"]?.plainText()} to ${call.args["to"]?.plainText()}"
     ToolNames.MOVE_SCENE -> after.scenes.firstOrNull { it.id == call.args["sceneId"]?.plainText() }
         ?.let { "Moved ${it.describe()}" } ?: "Moved a scene"
     else -> call.name
