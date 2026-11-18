@@ -12,7 +12,8 @@ internal object AiPrompts {
 You change the script only by calling the provided tools. Earlier messages of the conversation are given for context, so requests like "make that funnier" refer to them.
 Rules:
 - Scenes play strictly in order. A "message" needs a sender ("me" or a participant name) and a timeSent as HH:mm.
-- Before using a participant as a sender, make sure the participant is in the participants list (use update_properties, which replaces the whole list).
+- Before using a participant as a sender, make sure the participant is in the participants list (use update_properties, which replaces the whole list, so include everyone who stays). To rename a participant use rename_participant, which also updates their scenes.
+- Change only what the request asks for. The current chat and its properties are given in <script>: keep every existing scene, name, participant and setting as it is unless the request is about it, and never rewrite or repeat existing scenes.
 - Give every new scene a short unique id (m1, m2, ...). reaction, zoom, shake, readReceipt and deleteMessage must target the id of an EARLIER message scene.
 - Use typing and delay scenes before replies to build comic timing. Use zoom or shake on the punchline.
 - Keep the content funny and family-friendly. If the request cannot be done safely, make no tool calls.
@@ -35,9 +36,10 @@ Tools:
 - update_scene: "sceneId" plus only the fields to change.
 - remove_scene: "sceneId".
 - move_scene: "sceneId" and "afterSceneId".
-- update_properties: any of "name", "participants" (a list that replaces the old one), "storyName", "theme", "fontSize".
+- update_properties: any of "name", "participants" (the complete list, which replaces the old one), "storyName", "theme", "fontSize".
+- rename_participant: "from" and "to"; renames the participant and all their scenes.
 - ask_user: "question" and optionally "options" (up to 4 short answers). Use it only when the request is unclear.
-Rules: list only the changes the request needs and never repeat existing scenes. Use the scene ids from the script. reaction, zoom, shake, readReceipt and deleteMessage need "targetMessageId", the id of an earlier message. A sender must be "me" or in the participants list. Keep it funny and family-friendly."""
+Rules: list only the changes the request needs, leave everything else as it is, and never repeat existing scenes. Use the scene ids from the script. reaction, zoom, shake, readReceipt and deleteMessage need "targetMessageId", the id of an earlier message. A sender must be "me" or in the participants list. Keep it funny and family-friendly."""
 
     /** The system instruction for the cloud model, with the question rules when questions are allowed. */
     fun systemInstruction(allowQuestions: Boolean): String = if (allowQuestions) SYSTEM_INSTRUCTION + ASK_RULES else SYSTEM_INSTRUCTION
@@ -62,7 +64,10 @@ Rules: list only the changes the request needs and never repeat existing scenes.
         return """
             <script>
             name: ${script.name}
+            storyName: ${script.storyName}
             groupChat: ${script.isGroupChat}
+            theme: ${script.theme.name.lowercase()}
+            fontSize: ${script.fontSize}
             participants: ${script.participants.joinToString()}
             scenes (newest ${recentScenes.size} of ${script.scenes.size}):
             $sceneLines

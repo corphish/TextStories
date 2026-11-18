@@ -80,7 +80,7 @@ internal object ToolSpecs {
         "ourChatBubbleBackgroundColor" to Field.Text("Color of our bubbles as #RRGGBB"),
         "theirChatBubbleForegroundColor" to Field.Text("Text color of their bubbles as #RRGGBB"),
         "theirChatBubbleBackgroundColor" to Field.Text("Color of their bubbles as #RRGGBB"),
-        "participants" to Field.TextList("Names of the people in the chat, excluding 'me'; replaces the whole list"),
+        "participants" to Field.TextList("The complete list of people in the chat, excluding 'me'; it replaces the whole list, so include everyone who stays. To rename someone use rename_participant"),
         "storyName" to Field.Text("Name of the story"),
         "fontSize" to Field.Whole("Message font size in sp, 8 to 48"),
     )
@@ -108,6 +108,11 @@ internal object ToolSpecs {
             sceneFields.keys.toList(),
         ),
         ToolSpec(ToolNames.REMOVE_SCENE, "Remove a scene together with the scenes that target it.", mapOf("sceneId" to idField)),
+        ToolSpec(
+            ToolNames.RENAME_PARTICIPANT,
+            "Rename a participant everywhere: in the participants list and as the sender of all their scenes. Use this instead of update_properties to change a name.",
+            mapOf("from" to Field.Text("The participant's current name"), "to" to Field.Text("The new name")),
+        ),
         ToolSpec(
             ToolNames.MOVE_SCENE,
             "Move a scene to just after another scene.",
