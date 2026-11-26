@@ -3,6 +3,8 @@ package com.avinabadalal.textstories.data.ai
 import com.avinabadalal.textstories.domain.ai.ContentModerator
 import com.avinabadalal.textstories.domain.ai.ModerationResult
 import com.avinabadalal.textstories.domain.ai.ModerationVerdict
+import android.util.Log
+import com.google.firebase.ai.GenerativeModel
 import com.google.firebase.ai.InferenceMode
 import com.google.firebase.ai.type.PromptBlockedException
 import com.google.firebase.ai.type.PublicPreviewAPI
@@ -10,13 +12,14 @@ import com.google.firebase.ai.type.ResponseStoppedException
 import com.google.firebase.ai.type.Schema
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * [ContentModerator] that asks a model for a verdict. It prefers the on-device model, which keeps the text on
- * the device, and falls back to the cloud model. Text the model refuses to process is treated as unsafe.
+ * the device, and falls back to the cloud model. If the on-device check fails for any reason the cloud model decides. Text the model refuses to process is treated as unsafe.
  */
 @OptIn(PublicPreviewAPI::class)
 @Singleton
@@ -46,20 +49,27 @@ class FirebaseContentModerator @Inject constructor(
     override suspend fun moderate(text: String): ModerationResult {
         if (text.isBlank()) return ModerationResult(ModerationVerdict.Safe, run = null)
         val prompt = "Review the following text.\n<<<\n$text\n>>>"
-        val response = try {
-            retryOnOverload {
-                try {
-                    model.generateContent(prompt)
-                } catch (failure: Exception) {
-                    // The on-device safety policy can refuse a text before it is judged; the cloud model decides then.
-                    if (failure.isOnDevicePolicyBlock()) cloudModel.generateContent(prompt) else throw failure
-                }
+        return try {
+            try {
+                judge(model, prompt)
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (failure: Exception) {
+                // Whatever went wrong on-device (a policy refusal, an unusable answer, an error), the cloud model decides then.
+                if (failure is PromptBlockedException || failure is ResponseStoppedException) throw failure
+                Log.w(TAG, "On-device moderation failed, using the cloud model: ${failure.message}")
+                judge(cloudModel, prompt)
             }
         } catch (_: PromptBlockedException) {
-            return ModerationResult(ModerationVerdict.Unsafe("The text was blocked by the safety filter"), run = null)
+            ModerationResult(ModerationVerdict.Unsafe("The text was blocked by the safety filter"), run = null)
         } catch (_: ResponseStoppedException) {
-            return ModerationResult(ModerationVerdict.Unsafe("The text was blocked by the safety filter"), run = null)
+            ModerationResult(ModerationVerdict.Unsafe("The text was blocked by the safety filter"), run = null)
         }
+    }
+
+    /** Asks [model] for a verdict on [prompt] and parses its answer. */
+    private suspend fun judge(model: GenerativeModel, prompt: String): ModerationResult {
+        val response = retryOnOverload { model.generateContent(prompt) }
         val result = Json.parseToJsonElement(checkNotNull(response.text) { "Empty moderation response" }).jsonObject
         val verdict = when (result["verdict"]?.jsonPrimitive?.content) {
             SAFE -> ModerationVerdict.Safe
@@ -70,6 +80,7 @@ class FirebaseContentModerator @Inject constructor(
     }
 
     private companion object {
+        const val TAG = "ContentModerator"
         const val SAFE = "SAFE"
         const val UNSAFE = "UNSAFE"
         const val INSTRUCTION = """You check short texts for an app that makes lighthearted chat stories for a general audience.
