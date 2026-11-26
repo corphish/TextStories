@@ -58,6 +58,12 @@ gradle.taskGraph.whenReady {
     }
 }
 
+androidComponents {
+    onVariants(selector().withBuildType("demo")) { variant ->
+        variant.outputs.forEach { it.outputFileName.set("text-stories.apk") }
+    }
+}
+
 ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }

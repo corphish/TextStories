@@ -147,7 +147,7 @@ The `demo` build type produces an APK that works on any device without registeri
 
 1. In **App Check -> Manage debug tokens**, add a token of your choice (a random UUID).
 2. Put the same value in `local.properties` as `appCheckDebugToken=<token>` (or pass `-PappCheckDebugToken=<token>`).
-3. Run `./gradlew assembleDemo`. The APK is written to `app/build/outputs/apk/demo/app-demo.apk`.
+3. Run `./gradlew assembleDemo`. The APK is written to `app/build/outputs/apk/demo/text-stories.apk`.
 
 The token is compiled into the APK, so anyone holding it can extract the token; delete it from the console when you stop sharing the build. The build is debuggable and signed with your debug keystore, so the SHA-1 registered for Google Sign-In must be that keystore's.
 
