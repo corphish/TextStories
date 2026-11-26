@@ -5,7 +5,7 @@
     "rewrites": [{ "source": "/s/**", "destination": "/index.html" }],
     "headers": [
       {
-        "source": "/.well-known/assetlinks.json",
+        "source": "/.well-known/*",
         "headers": [{ "key": "Content-Type", "value": "application/json" }]
       }
     ]
