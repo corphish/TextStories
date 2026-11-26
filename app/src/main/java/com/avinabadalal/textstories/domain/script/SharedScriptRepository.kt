@@ -20,5 +20,11 @@ interface SharedScriptRepository {
     suspend fun fetch(shareId: String): Script?
 }
 
-/** The deep link that opens the published script [shareId] in the app. */
-fun shareLink(shareId: String): String = "textstories://script/$shareId"
+/** Host that serves share links; must match the verified App Link host in the manifest. */
+const val SHARE_LINK_HOST = "text-stories-9e451.web.app"
+
+/** Path prefix of share links, followed by the share id. */
+const val SHARE_LINK_PATH = "/s/"
+
+/** The HTTPS App Link that opens the published script [shareId] in the app, or a web page if the app is not installed. */
+fun shareLink(shareId: String): String = "https://$SHARE_LINK_HOST$SHARE_LINK_PATH$shareId"

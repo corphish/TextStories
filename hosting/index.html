@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Text Stories</title>
+  <style>
+    :root { color-scheme: light dark; --bg: #f6f8ff; --fg: #101828; --muted: #556070; --accent: #0a63f0; }
+    @media (prefers-color-scheme: dark) { :root { --bg: #0e1118; --fg: #eef1f8; --muted: #a0a9ba; } }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--bg); color: var(--fg);
+           font-family: system-ui, sans-serif; text-align: center; }
+    main { max-width: 22rem; padding: 1.5rem; }
+    h1 { font-size: 1.6rem; margin: 0 0 .5rem; }
+    p { color: var(--muted); line-height: 1.5; margin: 0 0 1.5rem; }
+    a.button { display: block; padding: .85rem 1rem; margin: .6rem 0; border-radius: 999px; font-weight: 600; text-decoration: none; }
+    a.primary { background: var(--accent); color: #fff; }
+    a.secondary { border: 2px solid var(--accent); color: var(--accent); }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Text Stories</h1>
+    <p>Someone shared a funny text-message story with you. Open it in the Text Stories app to watch it play.</p>
+    <a id="open" class="button primary" hidden>Open in the app</a>
+    <a id="install" class="button secondary" hidden>Get the app</a>
+  </main>
+  <script>
+    // Set to the APK download address to show the "Get the app" button.
+    const APK_URL = "";
+    const APP_PACKAGE = "com.avinabadalal.textstories";
+
+    const match = location.pathname.match(/^\/s\/([^/]+)/);
+    const open = document.getElementById("open");
+    if (match && /android/i.test(navigator.userAgent)) {
+      open.href = `intent://${location.host}/s/${match[1]}#Intent;scheme=https;package=${APP_PACKAGE};end`;
+      open.hidden = false;
+    }
+    if (APK_URL) {
+      const install = document.getElementById("install");
+      install.href = APK_URL;
+      install.hidden = false;
+    }
+  </script>
+</body>
+</html>

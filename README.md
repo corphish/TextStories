@@ -25,7 +25,7 @@ Making a believable fake-chat video normally means typing every message by hand 
 - **Script format.** A versioned JSON format with ten scene types: message, delay, typing, reaction, zoom, shake, read receipt, date divider, system notice and deleted message.
 - **Export as video.** Render any script to an MP4 (1080x1920, 30 fps, H.264) with the same timing as the player: typing dots, delays, reactions, read receipts, zoom and shake, auto-scrolling chat. It is saved to `Movies/Text Stories` and can be shared right away. A 78-second story renders in about 15 seconds on a recent phone.
 - **One player.** The same player component runs the editor preview and the read-only player. It plays every script version up to the one the app supports.
-- **Sharing.** Share a script as a `.json` file or as a `textstories://script/{id}` link. Scripts are private by default; publishing makes a public copy and lets you leave your email out.
+- **Sharing.** Share a script as a `.json` file or as an `https://text-stories-9e451.web.app/s/{id}` link that opens the app (Android App Link) or a web page with install instructions. Scripts are private by default; publishing makes a public copy and lets you leave your email out.
 - **Sync.** Scripts live in a local Room database and sync to Firestore. Conflicts are resolved by last-modified time, and deletions propagate across devices.
 - **Google sign-in** is required.
 
@@ -131,6 +131,15 @@ The app talks to Firebase, so you need your own Firebase project. The build fail
 8. Open the project in Android Studio and run it on a device or emulator (Android 13+) with Google Play services and a Google account.
 
 On-device AI needs a [supported device](https://developers.google.com/ml-kit/genai/prompt/android) with Gemini Nano. Without one the app transparently uses the cloud models, and the "How AI is used" screen says so.
+
+## Share links
+
+Shared scripts use Android App Links: `https://<project-id>.web.app/s/{id}`. The `hosting/` folder is the Firebase Hosting site behind them: a landing page for people without the app, and `.well-known/assetlinks.json`, which lets Android verify the link and open the app directly.
+
+1. In `hosting/.well-known/assetlinks.json`, list the SHA-256 fingerprint of every keystore that signs a build (`keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android`).
+2. Set `APK_URL` in `hosting/index.html` to where the APK can be downloaded.
+3. Deploy with `firebase deploy --only hosting`.
+4. If you use a different project or domain, change `SHARE_LINK_HOST` in `SharedScriptRepository.kt` and the host in `AndroidManifest.xml`.
 
 ## Build a shareable APK
 

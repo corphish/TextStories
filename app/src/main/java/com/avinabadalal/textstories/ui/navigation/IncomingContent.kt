@@ -1,10 +1,12 @@
 package com.avinabadalal.textstories.ui.navigation
 
 import android.content.Intent
+import com.avinabadalal.textstories.domain.script.SHARE_LINK_HOST
+import com.avinabadalal.textstories.domain.script.SHARE_LINK_PATH
 
 /** A script another app asked this app to open. */
 sealed interface IncomingContent {
-    /** A published script, opened through a `textstories://script/{shareId}` link. */
+    /** A published script, opened through a `https://<share host>/s/{shareId}` App Link. */
     data class PublishedScript(val shareId: String) : IncomingContent
 
     /** A `.json` script file at [uri]. */
@@ -15,11 +17,12 @@ sealed interface IncomingContent {
 fun Intent.toIncomingContent(): IncomingContent? {
     val data = data ?: return null
     if (action != Intent.ACTION_VIEW) return null
-    return if (data.scheme == "textstories" && data.host == "script") {
-        data.lastPathSegment?.let(IncomingContent::PublishedScript)
-    } else {
-        IncomingContent.ScriptFile(data.toString())
+    if (data.scheme == "https") {
+        if (data.host != SHARE_LINK_HOST) return null
+        val shareId = data.path?.takeIf { it.startsWith(SHARE_LINK_PATH) }?.removePrefix(SHARE_LINK_PATH)?.trimEnd('/')
+        return shareId?.takeIf { it.isNotEmpty() && '/' !in it }?.let(IncomingContent::PublishedScript)
     }
+    return IncomingContent.ScriptFile(data.toString())
 }
 
 internal fun IncomingContent.toRoute(): SharedScriptRoute = when (this) {

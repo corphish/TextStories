@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.avinabadalal.textstories",
+      "sha256_cert_fingerprints": [
+        "C1:A2:9E:E1:E2:C0:D7:6F:82:B9:8E:3A:09:44:FA:77:A6:D7:44:4B:B1:87:05:DA:D2:1C:88:BC:84:EE:08:0B"
+      ]
+    }
+  }
+]
