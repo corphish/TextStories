@@ -14,7 +14,8 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonPrimitive
 
 /**
@@ -70,13 +71,26 @@ class FirebaseContentModerator @Inject constructor(
     /** Asks [model] for a verdict on [prompt] and parses its answer. */
     private suspend fun judge(model: GenerativeModel, prompt: String): ModerationResult {
         val response = retryOnOverload { model.generateContent(prompt) }
-        val result = Json.parseToJsonElement(checkNotNull(response.text) { "Empty moderation response" }).jsonObject
-        val verdict = when (result["verdict"]?.jsonPrimitive?.content) {
+        val verdict = parseVerdict(checkNotNull(response.text) { "Empty moderation response" })
+        return ModerationResult(verdict, response.toRunInfo(onDeviceModelManager, aiSettings.current().cloudLiteModel))
+    }
+
+    /**
+     * Reads the model's verdict. A small on-device model may ignore the requested JSON shape and answer with just the
+     * word, perhaps quoted, so besides the object `{"verdict": ..., "reason": ...}` an answer that is exactly SAFE or
+     * UNSAFE is accepted. Anything else is an error (the cloud model then decides), so moderation never passes a text
+     * on a vague answer.
+     */
+    private fun parseVerdict(answer: String): ModerationVerdict {
+        val element = runCatching { Json.parseToJsonElement(answer) }.getOrNull()
+        val obj = element as? JsonObject
+        val word = (obj?.get("verdict")?.jsonPrimitive?.content ?: (element as? JsonPrimitive)?.content ?: answer)
+            .trim().trim('"', '\'', '.', '!').trim().uppercase()
+        return when (word) {
             SAFE -> ModerationVerdict.Safe
-            UNSAFE -> ModerationVerdict.Unsafe(result["reason"]?.jsonPrimitive?.content ?: "Not allowed")
+            UNSAFE -> ModerationVerdict.Unsafe(obj?.get("reason")?.jsonPrimitive?.content ?: "Not allowed")
             else -> error("Unexpected moderation verdict")
         }
-        return ModerationResult(verdict, response.toRunInfo(onDeviceModelManager, aiSettings.current().cloudLiteModel))
     }
 
     private companion object {
