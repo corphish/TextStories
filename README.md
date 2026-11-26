@@ -12,7 +12,7 @@ Built for the **#BuildHybridAI 2026** hackathon: *build a generative AI app with
 
 Making a believable fake-chat video normally means typing every message by hand in a mock-up tool and fiddling with timing. Text Stories turns one sentence into a ready-to-play chat with comic timing (typing indicators, delays, reactions, zoom and shake on the punchline), and lets you refine it by talking to it ("make the reply funnier"). It is free, needs no design skills, and keeps what it can on your phone:
 
-- Safety checks and short edits run **on-device** with Gemini Nano when the phone supports it, so that text never leaves the device and works offline.
+- Safety checks and short structural edits (rename, move, delete, timing, theme) run **on-device** with Gemini Nano when the phone supports it, so that text never leaves the device and works offline.
 - Whole new stories are written by a **cloud** Gemini model, which is more capable.
 - The app always shows which model did what, so you can see the hybrid AI at work.
 
@@ -62,7 +62,7 @@ These parameters change AI behavior without an app release. Each has an in-app d
 | `ai_cloud_template_id` | `textstories-script-edit` | Server prompt template of the cloud model |
 | `ai_on_device_edit_model` | `stable` | On-device model variant for short edits: `stable`, `preview` or `preview_fast`. Which variants exist depends on the device; an unavailable one is skipped and the cloud model is used |
 | `ai_use_server_template` | `false` | Set to `true` to run the cloud model from the server prompt template instead of the in-app prompt |
-| `ai_short_edit_max_length` | `200` | Longest prompt, in characters, that counts as a short edit and tries on-device first |
+| `ai_short_edit_max_length` | `200` | Longest prompt, in characters, that counts as a short edit and tries on-device first (only edits that need no new wording; text writing goes to the cloud first) |
 
 ### Server prompt template (optional)
 

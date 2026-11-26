@@ -26,7 +26,7 @@ import kotlin.coroutines.cancellation.CancellationException
  * The AI editing pipeline.
  *
  * 1. The prompt is moderated; unsafe prompts are rejected outright.
- * 2. A backend changes the script. Short edits to an existing script go to the on-device model first, anything
+ * 2. A backend changes the script. Short edits to an existing script that need no new wording go to the on-device model first, anything
  *    else (like a whole new story) to the cloud model first; each is the fallback of the other.
  * 3. The text the model produced is moderated before the result is returned.
  *
@@ -126,7 +126,8 @@ class DefaultAiScriptAssistant @Inject constructor(
      */
     private fun backendOrder(prompt: String, script: Script, context: AiRequestContext): List<ScriptAiBackend> {
         val isAnswer = context.history.lastOrNull()?.isQuestion == true
-        val isShortEdit = !isAnswer && script.scenes.isNotEmpty() && prompt.length <= aiSettings.current().shortEditMaxLength
+        val isShortEdit = !isAnswer && script.scenes.isNotEmpty() && prompt.length <= aiSettings.current().shortEditMaxLength &&
+            EditIntent.needsNoNewText(prompt)
         return if (isShortEdit) listOf(onDeviceBackend, cloudBackend) else listOf(cloudBackend, onDeviceBackend)
     }
 

@@ -105,7 +105,7 @@
     <string name="ai_cloud_lite">Moderation fallback: %1$s</string>
     <string name="ai_routing">Where requests run</string>
     <string name="ai_routing_moderation">Safety checks: on-device first, cloud as fallback.</string>
-    <string name="ai_routing_short_edit">Short edits (up to %1$d characters) to an existing script: on-device first.</string>
+    <string name="ai_routing_short_edit">Short edits (up to %1$d characters) to an existing script that need no new wording, such as renaming, moving, deleting or timing: on-device first. Anything that writes text: cloud first.</string>
     <string name="ai_routing_new_story">New stories and long requests: cloud first.</string>
     <string name="ai_routing_fallback">If one side fails or is unavailable, the other takes over.</string>
     <plurals name="ai_done_changes">

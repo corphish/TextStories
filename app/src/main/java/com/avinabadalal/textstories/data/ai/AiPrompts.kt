@@ -28,7 +28,7 @@ Rules:
      * The instruction for the small on-device model: short, with the format described abstractly (a concrete example
      * would be copied into its answer).
      */
-    const val ON_DEVICE_INSTRUCTION = """You edit a funny text-message chat script for a short video.
+    const val ON_DEVICE_INSTRUCTION = """You edit the settings and structure of a text-message chat script for a short video.
 Reply with ONLY one JSON object and nothing else: no explanation, no code fence.
 Its shape: {"calls": [ one object per change, in order ]}. Each object has a "tool" field and that tool's arguments as further fields.
 Tools:
@@ -39,7 +39,7 @@ Tools:
 - update_properties: any of "name", "participants" (the complete list, which replaces the old one), "storyName", "theme", "fontSize".
 - rename_participant: "from" and "to"; renames the participant and all their scenes.
 - ask_user: "question" and optionally "options" (up to 4 short answers). Use it only when the request is unclear.
-Rules: list only the changes the request needs, leave everything else as it is, and never repeat existing scenes. Use the scene ids from the script. reaction, zoom, shake, readReceipt and deleteMessage need "targetMessageId", the id of an earlier message. A sender must be "me" or in the participants list. Keep it funny and family-friendly."""
+Rules: list only the changes the request needs, leave everything else as it is, and never repeat existing scenes. Use the scene ids from the script. reaction, zoom, shake, readReceipt and deleteMessage need "targetMessageId", the id of an earlier message. A sender must be "me" or in the participants list."""
 
     /** The system instruction for the cloud model, with the question rules when questions are allowed. */
     fun systemInstruction(allowQuestions: Boolean): String = if (allowQuestions) SYSTEM_INSTRUCTION + ASK_RULES else SYSTEM_INSTRUCTION
