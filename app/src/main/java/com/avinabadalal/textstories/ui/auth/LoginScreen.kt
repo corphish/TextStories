@@ -43,41 +43,45 @@ fun LoginScreen(
 ) {
     Scaffold { padding ->
         Column(
-            modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 24.dp, vertical = 32.dp),
-            verticalArrangement = Arrangement.Center,
+            modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 24.dp, vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            AppIcon(Modifier.size(128.dp))
-            Spacer(Modifier.height(24.dp))
-            Text(
-                stringResource(R.string.app_name),
-                style = MaterialTheme.typography.headlineLarge,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.height(8.dp))
-            Text(
-                stringResource(R.string.login_subtitle),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.height(40.dp))
-            if (isSigningIn) {
-                CircularProgressIndicator(Modifier.height(56.dp))
-            } else {
-                Button(onClick = onSignInClick, modifier = Modifier.fillMaxWidth().height(56.dp)) {
-                    Text(stringResource(R.string.login_button), style = MaterialTheme.typography.titleMedium)
-                }
+            Column(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                AppIcon(Modifier.size(128.dp))
+                Spacer(Modifier.height(24.dp))
+                Text(
+                    stringResource(R.string.app_name),
+                    style = MaterialTheme.typography.headlineLarge,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    stringResource(R.string.login_subtitle),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
             }
             if (error != null) {
-                Spacer(Modifier.height(16.dp))
                 Text(
                     stringResource(R.string.login_error, error),
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodyMedium,
                     textAlign = TextAlign.Center,
                 )
+                Spacer(Modifier.height(12.dp))
+            }
+            if (isSigningIn) {
+                CircularProgressIndicator(Modifier.size(40.dp))
+            } else {
+                Button(onClick = onSignInClick, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.login_button))
+                }
             }
         }
     }
