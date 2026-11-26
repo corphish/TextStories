@@ -33,7 +33,7 @@ Making a believable fake-chat video normally means typing every message by hand 
 
 | What | Where in the code | Runs |
 |---|---|---|
-| Safety check of prompts and generated text, structured JSON verdict | `data/ai/FirebaseContentModerator.kt` | On-device first (`InferenceMode.PREFER_ON_DEVICE`), cloud fallback |
+| Safety check of prompts and generated text, answered as a plain `true` or `false` | `data/ai/FirebaseContentModerator.kt` | On-device first (`InferenceMode.PREFER_ON_DEVICE`), cloud fallback |
 | Short edits of an existing script, answered as structured JSON that lists tool calls | `data/ai/OnDeviceEditBackend.kt` | On-device (`ONLY_ON_DEVICE`) |
 | Writing a new story and larger edits through function calling | `data/ai/CloudToolBackend.kt` | Cloud, from a server prompt template or an in-app prompt |
 | Model creation, hybrid `OnDeviceConfig`, function declarations | `data/ai/AiModels.kt`, `data/ai/ToolSpecs.kt` | |
