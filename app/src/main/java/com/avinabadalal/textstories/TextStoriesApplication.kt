@@ -20,7 +20,8 @@ import kotlinx.coroutines.launch
  * downloads the on-device AI model.
  *
  * App Check uses the debug provider: the app is not distributed through Google Play, so Play Integrity
- * cannot attest it. The debug token printed in Logcat must be registered in the Firebase console.
+ * cannot attest it. The debug token printed in Logcat must be registered in the Firebase console. The `demo` build type
+ * instead embeds a fixed token (string resource `firebase_app_check_debug_token`), so one registered token covers every install.
  */
 @HiltAndroidApp
 class TextStoriesApplication : Application() {

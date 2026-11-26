@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -6,6 +8,11 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.google.services)
 }
+
+// Fixed App Check debug token for the shareable "demo" build, read from local.properties or -PappCheckDebugToken.
+val appCheckDebugToken: String = Properties().apply {
+    rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use(::load)
+}.getProperty("appCheckDebugToken") ?: providers.gradleProperty("appCheckDebugToken").orNull.orEmpty()
 
 android {
     namespace = "com.avinabadalal.textstories"
@@ -20,6 +27,13 @@ android {
     }
 
     buildTypes {
+        // Shareable APK: debuggable so the App Check debug provider accepts the fixed token, signed with the debug key.
+        create("demo") {
+            initWith(getByName("debug"))
+            isDebuggable = true
+            signingConfig = signingConfigs.getByName("debug")
+            resValue("string", "firebase_app_check_debug_token", appCheckDebugToken)
+        }
         release {
             isMinifyEnabled = true
             proguardFiles(
@@ -34,6 +48,13 @@ android {
     }
     buildFeatures {
         compose = true
+        resValues = true
+    }
+}
+
+gradle.taskGraph.whenReady {
+    if (allTasks.any { it.name.endsWith("Demo") && it.project == project } && appCheckDebugToken.isBlank()) {
+        throw GradleException("Set appCheckDebugToken in local.properties (or pass -PappCheckDebugToken=...) to build the demo APK.")
     }
 }
 
