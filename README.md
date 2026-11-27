@@ -141,6 +141,11 @@ The `demo` build type produces an APK that works on any device without registeri
 
 The token is compiled into the APK, so anyone holding it can extract the token. Delete it from the console when you stop sharing the build. The build is debuggable and signed with your debug keystore, so the SHA-1 registered for Google Sign-In must be that keystore's.
 
+## Roadmap
+
+- **Watermark on exported videos.** Show the app's mark on every exported video, so viewers know the chat is not real and was made for entertainment only.
+- **Safety check before export.** Text written by hand is not moderated today, because only AI-generated text is checked. Before a video is exported (and before a script is published), run the same moderation over every message so that nobody can use the app to render harmful content by typing it manually.
+
 ## Notes
 
 - This is a hackathon project and is not distributed through Google Play. Because of that App Check uses the debug provider, which is meant for development. A production release would need Play Integrity attestation.
